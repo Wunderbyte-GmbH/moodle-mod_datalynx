@@ -172,6 +172,25 @@ final class ride_search_app_test extends advanced_testcase {
     }
 
     /**
+     * An address picked from the suggestions sends its coordinates: they are searched as sent,
+     * without looking the address up again, and the control offers the stops for suggestions.
+     */
+    public function test_picked_suggestion_searches_its_coordinates(): void {
+        [, $lat, $lng] = self::PLACES['wiener neustadt'];
+        $state = $this->page($this->search([
+            '_from' => 'Bei der Oma', '_fromlat' => (string) $lat, '_fromlng' => (string) $lng, '_to' => 'Graz',
+        ]));
+
+        $this->assertSame(['commute'], $this->names($state));
+        $route = $this->control($state, $this->ids['Route']);
+        $this->assertSame($this->ids['Route'], $route['fieldid']);
+        $this->assertSame('Bei der Oma', $route['stops']['from']['address']);
+        $this->assertSame((string) $lat, $route['stops']['from']['lat']);
+        $this->assertSame([], $route['stops']['to']['suggestions']);
+        $this->assertSame([], $route['notes']);
+    }
+
+    /**
      * A date on a Monday finds the Monday rides, like the web search with the same day.
      */
     public function test_schedule_from_inputs_matches_the_web_search(): void {

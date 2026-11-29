@@ -165,16 +165,27 @@
                             </ion-select>
                         </ion-item>
                         <ng-container *ngIf="c.control === 'route'">
-                            <ion-item>
-                                <ion-input [label]="c.name + ': ' + c.fromname" labelPlacement="stacked"
-                                        [name]="'cf_' + c.key + '_from'" [value]="c.from" autocomplete="off"></ion-input>
-                            </ion-item>
-                            <ng-container *ngIf="c.fromplace"><p class="ion-padding-horizontal ion-no-margin mod-datalynx-mobile-matched">{{ c.fromplace }}</p></ng-container>
-                            <ion-item>
-                                <ion-input [label]="c.name + ': ' + c.toname" labelPlacement="stacked"
-                                        [name]="'cf_' + c.key + '_to'" [value]="c.to" autocomplete="off"></ion-input>
-                            </ion-item>
-                            <ng-container *ngIf="c.toplace"><p class="ion-padding-horizontal ion-no-margin mod-datalynx-mobile-matched">{{ c.toplace }}</p></ng-container>
+                            <!-- Each end suggests addresses while typing; a picked one sends its coordinates along. -->
+                            <ng-container *ngFor="let end of ['from', 'to']">
+                                <ion-item>
+                                    <ion-input [label]="c.name + ': ' + (end === 'from' ? c.fromname : c.toname)" labelPlacement="stacked"
+                                            [name]="'cf_' + c.key + '_' + end" [value]="c.stops[end].address" autocomplete="off"
+                                            (ionInput)="dlxSuggest(c, c.stops[end], $event.detail.value)"></ion-input>
+                                </ion-item>
+                                <ion-item *ngFor="let p of c.stops[end].suggestions" button [detail]="false" class="mod-datalynx-mobile-suggestion"
+                                        (click)="dlxPick(c.stops[end], p)">
+                                    <ion-icon name="fas-location-dot" slot="start" aria-hidden="true"></ion-icon>
+                                    <ion-label class="ion-text-wrap">{{ p.address }}</ion-label>
+                                </ion-item>
+                                <ion-input class="ion-hide" [name]="'cf_' + c.key + '_' + end + 'lat'" [value]="c.stops[end].lat"></ion-input>
+                                <ion-input class="ion-hide" [name]="'cf_' + c.key + '_' + end + 'lng'" [value]="c.stops[end].lng"></ion-input>
+                                <ng-container *ngIf="end === 'from' && c.fromplace && !c.stops.from.suggestions.length">
+                                    <p class="ion-padding-horizontal ion-no-margin mod-datalynx-mobile-matched">{{ c.fromplace }}</p>
+                                </ng-container>
+                                <ng-container *ngIf="end === 'to' && c.toplace && !c.stops.to.suggestions.length">
+                                    <p class="ion-padding-horizontal ion-no-margin mod-datalynx-mobile-matched">{{ c.toplace }}</p>
+                                </ng-container>
+                            </ng-container>
                             <ion-item>
                                 <ion-select [label]="c.radiusname" labelPlacement="stacked" [name]="'cf_' + c.key + '_radius'" [value]="c.radius"
                                         interface="popover">

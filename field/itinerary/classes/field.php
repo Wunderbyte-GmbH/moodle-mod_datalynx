@@ -938,7 +938,7 @@ class field extends datalynxfield_base {
             if ($text === '') {
                 continue;
             }
-            $place = $this->resolve_address($text);
+            $place = $this->search_place($inputs, "{$key}_{$end}", $text);
             $value["{$end}address"] = $place ? $place->address : $text;
             if ($place) {
                 $value["{$end}lat"] = $place->lat;
@@ -947,6 +947,25 @@ class field extends datalynxfield_base {
         }
 
         return ($value['fromlat'] !== null || $value['tolat'] !== null) ? $value : null;
+    }
+
+    /**
+     * The place of one end of a route search: the suggestion the user picked (its coordinates
+     * come with the address), else the address looked up.
+     *
+     * @param array $inputs
+     * @param string $name the input of the address, {key}_from or {key}_to
+     * @param string $text the address
+     * @return place|null
+     */
+    protected function search_place(array $inputs, string $name, string $text): ?place {
+        $lat = $inputs["{$name}lat"] ?? '';
+        $lng = $inputs["{$name}lng"] ?? '';
+        if (is_numeric($lat) && is_numeric($lng) && abs((float) $lat) <= 90 && abs((float) $lng) <= 180) {
+            return new place($text, (float) $lat, (float) $lng);
+        }
+
+        return $this->resolve_address($text);
     }
 
     /**
@@ -975,14 +994,23 @@ class field extends datalynxfield_base {
             ], $radii),
             'notes' => [],
         ];
+        // The app suggests addresses while typing (mod_datalynx_geocode_search with this field).
+        $described['fieldid'] = (int) $this->field->id;
+        $described['stops'] = [];
         foreach (['from', 'to'] as $end) {
             $text = self::search_text($inputs["{$key}_{$end}"] ?? '');
             $described[$end] = $text;
             $described["{$end}place"] = '';
+            $place = $text === '' ? null : $this->search_place($inputs, "{$key}_{$end}", $text);
+            $described['stops'][$end] = [
+                'address' => $text,
+                'lat' => $place ? (string) $place->lat : '',
+                'lng' => $place ? (string) $place->lng : '',
+                'suggestions' => [],
+            ];
             if ($text === '') {
                 continue;
             }
-            $place = $this->resolve_address($text);
             if ($place) {
                 $described["{$end}place"] = get_string('searchmatched', 'datalynxfield_itinerary', $place->address);
             } else {
