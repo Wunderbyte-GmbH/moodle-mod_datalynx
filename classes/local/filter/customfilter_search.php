@@ -200,10 +200,13 @@ final class customfilter_search {
      *
      * @param base|null $view the view the filter is used in; null: the whole instance
      * @param array $values see the class description
+     * @param array $locked keys the view's filter fixes (customfilter_controls::locked()): their
+     *                      values are ignored, the view's filter decides them (mod_datalynx#345)
      * @return array ['search' => string, 'customsearch' => criteria, 'customsort' => [field id => dir]]
      */
-    public function criteria(?base $view, array $values): array {
+    public function criteria(?base $view, array $values, array $locked = []): array {
         $result = ['search' => '', 'customsearch' => [], 'customsort' => []];
+        $values = array_diff_key($values, $locked);
 
         if (!empty($this->customfilter->fulltextsearch) && is_scalar($values['search'] ?? null)) {
             $result['search'] = trim((string) $values['search']);

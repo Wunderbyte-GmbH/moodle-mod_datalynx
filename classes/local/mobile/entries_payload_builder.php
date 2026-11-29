@@ -129,6 +129,7 @@ final class entries_payload_builder {
             'views' => $this->build_views($records, $record),
             'filters' => [],
             'customfilters' => [],
+            'customfilterplaced' => false,
             'customfilterid' => 0,
             'customfilter' => null,
             'customfilterinputs' => [],
@@ -160,7 +161,7 @@ final class entries_payload_builder {
         $manager = new $managerclass();
         // A view that forces its filter offers no search on the desktop either, so the manager
         // ignores what the client sends for it rather than letting it widen what the view lists.
-        $view = $manager->open_view($this->dlx, (int) $record->id, $options);
+        $view = $manager->open_view($this->dlx, (int) $record->id, $options, !empty($request['customfiltersearched']));
         $canfilter = !$view->is_forcing_filter();
         $filtermenu = $view->get_filter_menu();
         if ($options['filterid'] && !array_key_exists($options['filterid'], $filtermenu)) {
@@ -186,6 +187,9 @@ final class entries_payload_builder {
         $links = new app_links($this->dlx);
         $payload['section'] = $this->build_section($view, $payload, $links);
         $payload['listsentries'] = in_array(true, array_column($payload['section'], 'entries'), true);
+        // Where the template places no custom filter (e.g. in the entry template), the app shows
+        // its form above the entries.
+        $payload['customfilterplaced'] = (bool) array_filter(array_column($payload['section'], 'customfilter'));
         // As on the web, a view whose template has no ##entries## shows none, such as a start page.
         if ($payload['listsentries']) {
             $payload['entries'] = $this->build_entries($manager, $view, $entries->entries() ?? [], $links);
@@ -199,8 +203,9 @@ final class entries_payload_builder {
      * Turn the custom filter the app applied into the search, criteria and sort of the request.
      *
      * The search is made by customfilter_search, the same as for the custom filter form of the
-     * web; the criteria then take the strict path all criteria take (search_criteria). A view that
-     * forces its filter offers no custom filter, as it offers no search.
+     * web; the criteria then take the strict path all criteria take (search_criteria). The search
+     * narrows the view's filter, also where the view forces it; the choices that filter makes are
+     * fixed in the custom filter (mod_datalynx#345).
      *
      * @param stdClass $record the view record
      * @param array $request
@@ -210,8 +215,12 @@ final class entries_payload_builder {
      */
     private function apply_customfilter(stdClass $record, array $request, array &$payload): array {
         $view = $this->dlx->get_view($record->type, $record, false);
-        $offered = $view->is_forcing_filter() ? [] : $view->get_offered_customfilters();
-        $activeid = (int) $request['customfilterid'];
+        // A custom filter only narrows the view's filter, so a view that forces its filter offers
+        // its custom filters too (mod_datalynx#345).
+        $offered = $view->get_offered_customfilters();
+        // The form of a custom filter is open from the start: the first one of the view, until
+        // the user picks another.
+        $activeid = (int) $request['customfilterid'] ?: (int) array_key_first($offered);
         if ($activeid && !isset($offered[$activeid])) {
             throw new invalid_parameter_exception('Custom filter not available in this view.');
         }
@@ -229,20 +238,28 @@ final class entries_payload_builder {
 
         $search = new customfilter_search($this->dlx, $offered[$activeid]);
         $inputs = array_map('strval', array_filter((array) $request['customfilterinputs'], 'is_scalar'));
-        $criteria = $search->criteria($view, customfilter_controls::values($search, $view, $inputs));
+        // The choices the view's filter makes are fixed: shown, not read.
+        $locked = customfilter_controls::locked($search, $view, $view->get_base_filter_for((int) $request['filterid']));
+        $criteria = $search->criteria($view, customfilter_controls::values($search, $view, $inputs), $locked);
         $request['criteria'] = search_criteria::encode($criteria['customsearch']);
-        if ($criteria['customsort']) {
+        if ($view->is_forcing_filter()) {
+            // Only what the custom filter makes: the view takes no other search.
             $request['sort'] = search_criteria::encode($criteria['customsort']);
-        }
-        if ($criteria['search'] !== '') {
             $request['search'] = $criteria['search'];
+        } else {
+            if ($criteria['customsort']) {
+                $request['sort'] = search_criteria::encode($criteria['customsort']);
+            }
+            if ($criteria['search'] !== '') {
+                $request['search'] = $criteria['search'];
+            }
         }
-        // As on the web, a search replaces the view's filter; an empty form keeps it ("clear").
-        $request['customfiltersearched'] = $criteria['customsearch'] || $criteria['search'] !== '';
+        // As on the web, the search narrows the view's filter; an empty form leaves it as it is.
+        $request['customfiltersearched'] = $criteria['customsearch'] || $criteria['search'] !== '' || $criteria['customsort'];
 
         $payload['customfilterid'] = $activeid;
         $payload['customfilterinputs'] = $inputs;
-        $payload['customfilter'] = ['id' => $activeid] + customfilter_controls::describe($search, $view, $inputs);
+        $payload['customfilter'] = ['id' => $activeid] + customfilter_controls::describe($search, $view, $inputs, $locked);
 
         return $request;
     }
@@ -335,7 +352,12 @@ final class entries_payload_builder {
             $html = '##entries##';
         }
 
-        return $links->parts($html, true);
+        $customfilters = array_map('intval', array_flip(array_map(
+            fn(stdClass $customfilter): string => (string) $customfilter->name,
+            $view->get_offered_customfilters()
+        )));
+
+        return $links->parts($html, true, $customfilters);
     }
 
     /**

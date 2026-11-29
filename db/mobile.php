@@ -72,6 +72,7 @@ $addons = [
             ['mobileclearfilters', 'datalynx'],
             ['customfilterall', 'datalynx'],
             ['customfilterany', 'datalynx'],
+            ['customfilterfixed', 'datalynx'],
             ['customfilterfrom', 'datalynx'],
             ['customfilterto', 'datalynx'],
             ['mobilefilterunsupported', 'datalynx'],

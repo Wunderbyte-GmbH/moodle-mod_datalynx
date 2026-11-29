@@ -35,6 +35,8 @@ use html_writer;
 use mod_datalynx\datalynx;
 use mod_datalynx\local\datalynx_entries;
 use mod_datalynx\local\definition_cache;
+use mod_datalynx\local\filter\customfilter_controls;
+use mod_datalynx\local\filter\customfilter_search;
 use mod_datalynx\local\filter\datalynx_filter;
 use mod_datalynx\local\filter\datalynx_filter_manager;
 use mod_datalynx\local\filter\search_criteria;
@@ -122,6 +124,18 @@ abstract class base {
      * @var ?datalynx_filter
      */
     protected ?datalynx_filter $filter = null;
+
+    /**
+     * @var ?datalynx_filter The filter the view shows without a custom filter search: the one a custom
+     *                       filter narrows (mod_datalynx#345).
+     */
+    protected ?datalynx_filter $basefilter = null;
+
+    /**
+     * @var ?array The search criteria a custom filter added to the base filter, carried in the
+     *             navigation URL; null when no custom filter searched.
+     */
+    protected ?array $customcriteria = null;
 
     /**
      * @var ?datalynxview_patterns
@@ -358,8 +372,10 @@ abstract class base {
         if ($cfilter) {
             $this->navigationurl->param('cfilter', $cfilter);
         }
-        if (!empty($this->filter->customsearch)) {
-            $searchfields = serialized::to_array($this->filter->customsearch);
+        // After a custom filter search only what it added: the base filter comes back by itself,
+        // and a URL cannot carry all of its criteria (get_search_url_query()).
+        $searchfields = $this->customcriteria ?? serialized::to_array($this->filter->customsearch);
+        if (!empty($searchfields)) {
             $usearch = datalynx_filter_manager::get_search_url_query($searchfields);
             if ($usearch !== null) {
                 // Decode get_search_url_query urlencoded string because it is encoded again with ->param().
@@ -539,7 +555,16 @@ abstract class base {
      * Sets up filter options based on parameters from URL, filter assigned to this particular view,
      * and default settings.
      *
-     * @param bool $filteroptions
+     * The base filter is the saved filter chosen in the filter menu (where the view lets the user
+     * switch), else the view's filter, else the instance's default filter. A custom filter search
+     * only narrows it (mod_datalynx#345): its criteria are added to the base filter's, the choices
+     * the base filter makes are fixed in the custom filter (customfilter_controls::locked()), and it
+     * works also when the view forces its filter, since it cannot widen it. A custom filter search
+     * comes from the custom filter form of the web (cfilter, filter = USER_FILTER_SET), from the URL
+     * that carries it to the next page (cfilter with usearch and usort), or from the Moodle App
+     * (customfilterapplied, with the criteria the server built from the app's custom filter).
+     *
+     * @param bool|array $filteroptions
      * @param bool $ignoreurl true, if URL filter options should be ignored
      */
     public function set_filter($filteroptions = true, $ignoreurl = false): void {
@@ -561,17 +586,23 @@ abstract class base {
             $urloptions['eids'] = $urlparams['eids'];
         }
 
+        // A custom filter of this view searches also where the view forces its filter: it can
+        // only narrow it. What the URL carries for it is read below, limited to its own fields.
+        $offered = $this->get_offered_customfilters();
+        $customfilter = $offered[(int) ($urlparams['cfilter'] ?? 0)] ?? null;
+
         // Add all url parameters.
         if (!$ignoreurl && $filteroptions) {
             $urloptions = $urlparams;
+        } else if ($customfilter && $filteroptions) {
+            $urloptions += array_intersect_key($urlparams, array_flip(['customsearch', 'customsort']));
         }
 
         if (is_array($filteroptions)) {
             $urloptions = array_merge($urloptions, $filteroptions);
         }
 
-        $fid = !empty($urloptions['filterid']) ? $urloptions['filterid'] : 0;
-        $cfilter = !empty($urloptions['cfilter']) ? $urloptions['cfilter'] : 0;
+        $fid = !empty($urloptions['filterid']) ? (int) $urloptions['filterid'] : 0;
         $eids = !empty($urloptions['eids']) ? $urloptions['eids'] : null;
         $users = !empty($urloptions['users']) ? $urloptions['users'] : null;
         $groups = !empty($urloptions['groups']) ? $urloptions['groups'] : null;
@@ -582,33 +613,53 @@ abstract class base {
 
         $csort = !empty($urloptions['customsort']) ? $urloptions['customsort'] : null;
         $csearch = !empty($urloptions['customsearch']) ? $urloptions['customsearch'] : null;
+        $csort = is_string($csort) ? serialized::to_array($csort) : $csort;
+        $csearch = is_string($csearch) ? serialized::to_array($csearch) : $csearch;
 
         $search = (string) ($urloptions['search'] ?? '');
         $usersearch = (string) ($urloptions['usersearch'] ?? '');
-        // A custom filter search applied by a client that sends its values (the app): like the
-        // custom filter form on the web, it searches all entries rather than within the view's filter.
+        // The Moodle App sends the search of its custom filter as criteria built by the server
+        // (entries_payload_builder::apply_customfilter()), with the fixed choices left out.
         $customfilterapplied = !empty($urloptions['customfilterapplied']);
 
+        // A filter id below zero stood for a custom filter search; it is no base filter.
+        $fid = max(0, $fid);
         // Permitted-filters whitelist (strict). When a whitelist is configured and "allow all
         // filters" (param5) is off, only the default and whitelisted filters may be selected as the
-        // base filter: a non-permitted (or negative/user) filter id falls back to the default, and
-        // ad-hoc base-replacing filters (custom) are blocked. Narrowing-on-top options
-        // (eids, search, ...) are deliberately left untouched.
-        if ($this->is_filter_whitelist_active()) {
-            if ($fid && !in_array((int) $fid, $this->get_permitted_filter_ids(), true)) {
-                $fid = 0;
-            }
-            $cfilter = 0;
-            $customfilterapplied = false;
+        // base filter: a non-permitted filter id falls back to the default. Narrowing-on-top options
+        // (eids, search, a custom filter, ...) are deliberately left untouched.
+        if ($this->is_filter_whitelist_active() && $fid && !in_array($fid, $this->get_permitted_filter_ids(), true)) {
+            $fid = 0;
         }
 
-        $filterid = $fid ? $fid : ($this->view->filter ? $this->view->filter : 0);
+        $filterid = $fid ? $fid : ($this->view->filter ? (int) $this->view->filter : 0);
+        $this->filter = $fm->get_filter_from_id($filterid, ['view' => $this]);
+        $this->basefilter = clone $this->filter;
+        $this->customcriteria = null;
 
-        if ($customfilterapplied && !$fid) {
-            $this->filter = new datalynx_filter((object) ['id' => 0, 'dataid' => $this->dlx->id()]);
-        } else {
-            $this->filter = $fm->get_filter_from_id($filterid, ['view' => $this,
-                    'customfilter' => $cfilter]);
+        // A custom filter search of the web: a submitted form replaces what the URL carried.
+        $customtext = '';
+        if ($customfilter) {
+            $cfsearch = new customfilter_search($this->dlx, $customfilter);
+            $locked = customfilter_controls::locked($cfsearch, $this, $this->basefilter);
+            $submitted = $fm->get_customfilter_criteria($this, $customfilter, $locked);
+            if ($submitted !== null) {
+                [$csearch, $csort, $customtext] = [$submitted['customsearch'], $submitted['customsort'], $submitted['search']];
+            } else {
+                // Carried to this page in the URL: only the custom filter's own, open fields.
+                $open = array_keys($cfsearch->get_fields($this));
+                if (!empty($customfilter->authorsearch)) {
+                    $open[] = 'userid';
+                }
+                $open = array_diff(array_map('strval', $open), array_map('strval', array_keys($locked)));
+                $csearch = array_intersect_key((array) $csearch, array_flip($open));
+                $csort = array_intersect_key((array) $csort, $cfsearch->get_sort_fields($this));
+            }
+        }
+        $custom = $customfilter || $customfilterapplied;
+        if ($customfilterapplied) {
+            $customtext = $search;
+            $search = '';
         }
 
         // Set specific entry id.
@@ -627,23 +678,59 @@ abstract class base {
         $this->filter->groupby = $groupby ? $groupby : $this->filter->groupby;
 
         $this->filter->search = $search !== '' ? $search : ($usersearch !== '' ? $usersearch : $this->filter->search);
+        // The search text of a custom filter, where the base filter has none (else it is fixed).
+        if ($custom && $customtext !== '' && trim((string) $this->filter->search) === '') {
+            $this->filter->search = $customtext;
+        }
 
         // Add page.
         $this->filter->page = $page ? $page : 0;
         // Content fields.
         $this->filter->contentfields = array_keys($this->get__patterns('field'));
 
-        // Append custom sort options.
-        if ($csort) {
-            if (is_string($csort)) {
-                $csort = serialized::to_array($csort);
+        if ($custom) {
+            // The custom filter's sort decides first, the base filter's breaks ties; its search
+            // narrows the base filter's.
+            if ($csort) {
+                $this->filter->prepend_sort_options($csort);
             }
-            $this->filter->append_sort_options($csort);
+            if ($csearch) {
+                $this->filter->narrow_search_options($csearch);
+            }
+            $this->customcriteria = $csearch ?: [];
+        } else {
+            // Append custom sort options.
+            if ($csort) {
+                $this->filter->append_sort_options($csort);
+            }
+            // Append custom search options.
+            if ($csearch) {
+                $this->filter->append_search_options($csearch);
+            }
         }
-        // Append custom search options.
-        if ($csearch) {
-            $this->filter->append_search_options($csearch);
+    }
+
+    /**
+     * The filter the view shows without a custom filter search, which a custom filter narrows.
+     *
+     * @return datalynx_filter|null null before the filter is set
+     */
+    public function get_base_filter(): ?datalynx_filter {
+        return $this->basefilter;
+    }
+
+    /**
+     * The base filter for a saved filter the Moodle App asks for: that filter where the view lets
+     * the user choose it (its filter menu), else the view's filter.
+     *
+     * @param int $filterid 0 for the view's filter
+     * @return datalynx_filter
+     */
+    public function get_base_filter_for(int $filterid): datalynx_filter {
+        if (!$filterid || !array_key_exists($filterid, $this->get_filter_menu())) {
+            $filterid = $this->view->filter ? (int) $this->view->filter : 0;
         }
+        return $this->dlx->get_filter_manager($this)->get_filter_from_id($filterid, ['view' => $this]);
     }
 
     // VIEW TYPE.

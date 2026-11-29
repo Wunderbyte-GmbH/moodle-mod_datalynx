@@ -53,7 +53,9 @@ class datalynx_customfilter_frontend_form extends datalynx_filter_base_form {
         // The controls of the filter, the same ones the Moodle App shows (mod_datalynx#270): the
         // inputs are named and read alike, see customfilter_controls.
         $search = new customfilter_search($this->dlx, $customfilter);
-        $described = customfilter_controls::describe($search, $view, []);
+        // What the view's filter already chooses is fixed: shown, not asked (mod_datalynx#345).
+        $locked = $view ? customfilter_controls::locked($search, $view, $view->get_base_filter()) : [];
+        $described = customfilter_controls::describe($search, $view, [], $locked);
         $fields = $search->get_fields($view);
         $prefix = customfilter_controls::PREFIX;
 
@@ -66,6 +68,17 @@ class datalynx_customfilter_frontend_form extends datalynx_filter_base_form {
             $key = $control['key'];
             $name = $prefix . $key;
             $options = array_column($control['options'], 'label', 'value');
+            if ($control['locked']) {
+                $fixed = \html_writer::span(
+                    s($control['fixed']),
+                    'datalynx-customfilter-fixed form-control-plaintext',
+                    ['title' => get_string('customfilterfixed', 'datalynx')]
+                );
+                $elements = [$mform->createElement('static', "{$name}_fixed", '', $fixed)];
+                $mform->addGroup($elements, "customsearcharr{$count}", $control['name'], ' ', false);
+                $count++;
+                continue;
+            }
             if ($key === 'search') {
                 $mform->addElement('text', $name, get_string('search'));
                 $mform->setType($name, PARAM_TEXT);

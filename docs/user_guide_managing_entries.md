@@ -57,6 +57,8 @@ This guide explains daily entry operations for teachers and course managers:
 4. Apply the filter and verify the result set.
 
 Custom filters are set up under **Manage → Custom Filters**. The same filter works in the Moodle App.
+A custom filter only narrows what the view lists; a field the view's filter already decides is shown
+as fixed text in the form.
 
 ---
 

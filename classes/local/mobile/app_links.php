@@ -136,12 +136,14 @@ final class app_links {
      *
      * @param string $html
      * @param bool $entries whether ##entries## marks where the entries are listed
-     * @return array parts, each with html (string) and entries (bool), a link part with link and an
-     *               action part with action
+     * @param array $customfilters name => id of the custom filters of the view: ##customfilter:name##
+     *                             marks where the app shows the form of that filter
+     * @return array parts, each with html (string) and entries (bool), a link part with link, an
+     *               action part with action and a custom filter part with customfilter (its id)
      */
-    public function parts(string $html, bool $entries = false): array {
+    public function parts(string $html, bool $entries = false, array $customfilters = []): array {
         $placeholder = str_replace('%d', '\\d+', preg_quote(self::PLACEHOLDER, '/'));
-        $pattern = '/(' . $placeholder . ($entries ? '|##entries##' : '') . ')/';
+        $pattern = '/(' . $placeholder . ($entries ? '|##entries##|##customfilter:.+?##' : '') . ')/';
         $pieces = preg_split($pattern, $html, -1, PREG_SPLIT_DELIM_CAPTURE);
 
         $parts = [];
@@ -151,6 +153,11 @@ final class app_links {
                 $text = html_sanitiser::for_app(self::drop_unopened_end_tags($piece));
                 if (self::shows_something($text)) {
                     $parts[] = ['html' => $text, 'entries' => false];
+                }
+            } else if (str_starts_with($piece, '##customfilter:')) {
+                $name = substr($piece, strlen('##customfilter:'), -2);
+                if (isset($customfilters[$name])) {
+                    $parts[] = ['html' => '', 'entries' => false, 'customfilter' => (int) $customfilters[$name]];
                 }
             } else if ($piece === '##entries##') {
                 // One list per page: a second ##entries## would show the same entries again.

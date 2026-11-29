@@ -17,6 +17,7 @@
 namespace mod_datalynx\local\filter;
 
 use mod_datalynx\local\date_input;
+use mod_datalynx\local\serialized;
 use mod_datalynx\local\view\base;
 use stdClass;
 
@@ -58,6 +59,106 @@ final class customfilter_controls {
     const COMPOSITE = ['route', 'schedule'];
 
     /**
+     * @var string[] The controls the view's filter fixes when it has a criterion on their field: a
+     * choice, which the filter has already made. Other controls (a text, a range, a date, a route or
+     * a schedule) stay open and narrow the filter's criterion on the same field further.
+     */
+    const LOCKABLE = ['select', 'multiselect', 'approve', 'status'];
+
+    /**
+     * The controls the view's filter fixes (mod_datalynx#345): key => the fixed value, as text.
+     *
+     * A custom filter only narrows the filter of the view (base::set_filter()). Where that filter
+     * already chooses for a field the custom filter offers as a choice, the custom filter shows the
+     * choice as fixed and ignores what is sent for it (customfilter_search::criteria()). The same
+     * holds for the full-text search, when the view's filter has a search text, and for the author
+     * search, when it has a criterion on the author.
+     *
+     * @param customfilter_search $search
+     * @param base|null $view null: the whole instance
+     * @param datalynx_filter|null $base the filter the view shows without the custom filter
+     * @return array key => text
+     */
+    public static function locked(customfilter_search $search, ?base $view, ?datalynx_filter $base): array {
+        if (!$base) {
+            return [];
+        }
+        $customfilter = $search->get_customfilter();
+        $criteria = serialized::to_array($base->customsearch);
+        $locked = [];
+
+        if (!empty($customfilter->fulltextsearch) && trim((string) $base->search) !== '') {
+            $locked['search'] = '"' . trim((string) $base->search) . '"';
+        }
+        if (!empty($customfilter->authorsearch) && !empty($criteria['userid'])) {
+            $authors = $search->get_authors();
+            $locked['userid'] = self::describe_criteria($criteria['userid'], null, $authors);
+        }
+        foreach ($search->get_fields($view) as $fieldid => $field) {
+            $key = (string) $fieldid;
+            $renderer = $field->renderer();
+            if (empty($criteria[$key]) || !in_array($renderer->get_customfilter_control(), self::LOCKABLE, true)) {
+                continue;
+            }
+            $options = array_map(
+                fn($label) => format_string((string) $label, true, ['context' => $search->get_context()]),
+                $renderer->get_customfilter_options()
+            );
+            $locked[$key] = self::describe_criteria($criteria[$key], $field, $options);
+        }
+
+        return $locked;
+    }
+
+    /**
+     * The criteria of one field as text: the labels of the chosen values, AND criteria joined
+     * with "and", OR criteria with "or".
+     *
+     * @param array $searchfield ['AND' => criteria, 'OR' => criteria]
+     * @param object|null $field the field, to describe a criterion that names no choice
+     * @param array $labels value => label
+     * @return string
+     */
+    private static function describe_criteria(array $searchfield, ?object $field, array $labels): string {
+        global $USER;
+
+        $parts = [];
+        $joiners = ['AND' => get_string('customfilterfixedand', 'datalynx'), 'OR' => get_string('customfilterfixedor', 'datalynx')];
+        foreach ($joiners as $andor => $joiner) {
+            $texts = [];
+            foreach ((array) ($searchfield[$andor] ?? []) as $criterion) {
+                if (!is_array($criterion) || count($criterion) < 3) {
+                    continue;
+                }
+                [$not, $operator, $value] = array_values($criterion);
+                if ($operator === 'ME') {
+                    $text = fullname($USER);
+                } else {
+                    $names = [];
+                    foreach ((array) $value as $item) {
+                        $names[] = is_scalar($item) && array_key_exists((string) $item, $labels)
+                            ? $labels[(string) $item] : null;
+                    }
+                    if ($names && !in_array(null, $names, true)) {
+                        $text = implode(', ', $names);
+                    } else {
+                        $text = trim((string) ($field ? $field->format_search_value($criterion) : ''));
+                    }
+                }
+                if ($text === '') {
+                    continue;
+                }
+                $texts[] = $not ? get_string('customfilternot', 'datalynx', $text) : $text;
+            }
+            if ($texts) {
+                $parts[] = implode(' ' . $joiner . ' ', $texts);
+            }
+        }
+
+        return implode(' ' . get_string('customfilterfixedand', 'datalynx') . ' ', $parts);
+    }
+
+    /**
      * The controls of the filter in a view, with the values entered so far.
      *
      * A field whose search no control can express (control 'unsupported', e.g. the route search
@@ -66,10 +167,15 @@ final class customfilter_controls {
      *
      * @param customfilter_search $search
      * @param base|null $view null: the whole instance
+     * A control the view's filter fixes (locked()) is described with locked => true and its fixed
+     * value as text (fixed); its inputs are not read.
+     *
      * @param array $inputs input name without the prefix => value
-     * @return array ['controls' => [...], 'unsupported' => field names, 'sortfields' => [...], 'sort' => …, 'sortdir' => …]
+     * @param array $locked key => fixed value, see locked()
+     * @return array ['controls' => [...], 'unsupported' => field names, 'sortfields' => [...], 'sort' => …,
+     *               'sortdir' => …]
      */
-    public static function describe(customfilter_search $search, ?base $view, array $inputs): array {
+    public static function describe(customfilter_search $search, ?base $view, array $inputs, array $locked = []): array {
         $customfilter = $search->get_customfilter();
         $context = $search->get_context();
         $controls = [];
@@ -100,6 +206,21 @@ final class customfilter_controls {
         foreach ($search->get_sort_fields($view) as $fieldid => $name) {
             $sortfields[] = ['value' => (string) $fieldid, 'label' => format_string($name, true, ['context' => $context])];
         }
+
+        foreach ($controls as &$control) {
+            $control['locked'] = array_key_exists($control['key'], $locked);
+            $control['fixed'] = $control['locked'] ? (string) $locked[$control['key']] : '';
+        }
+        unset($control);
+        // A fixed field needs no other way to search it.
+        $unsupported = array_values(array_filter($unsupported, function (string $name) use ($controls): bool {
+            foreach ($controls as $control) {
+                if ($control['name'] === $name && $control['locked']) {
+                    return false;
+                }
+            }
+            return true;
+        }));
 
         return [
             'controls' => $controls,

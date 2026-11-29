@@ -62,13 +62,14 @@ Feature: Navigate between the views of a datalynx activity in the Moodle App
     But I should not find "Fruit: Apple" in the app
     And I should not find "Search entries" in the app
 
+    # A page opened by a link is titled with the link's label.
     When I press "Browse fruits" in the app
-    Then the header should be "List" in the app
+    Then the header should be "Browse fruits" in the app
     And I should find "Fruit: Apple" in the app
     And I should find "Fruit: Banana" in the app
 
     When I press "Details" near "Fruit: Banana" in the app
-    Then the header should be "Detail" in the app
+    Then the header should be "Details" in the app
     And I should find "About Banana" in the app
     But I should not find "About Apple" in the app
 
@@ -76,7 +77,7 @@ Feature: Navigate between the views of a datalynx activity in the Moodle App
     Then I should find "Welcome to the fruit board" in the app
 
     When I press "Add a fruit" in the app
-    Then the header should be "Form" in the app
+    Then the header should be "Add a fruit" in the app
     When I set the field "Datalynx field Title" to "Cherry" in the app
     And I press "Save" in the app
     Then I should find "The entry has been saved." in the app

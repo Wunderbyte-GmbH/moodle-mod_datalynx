@@ -181,6 +181,7 @@ class get_mobile_entries extends external_api {
                 'name' => new external_value(PARAM_TEXT, 'Custom filter name'),
                 'active' => new external_value(PARAM_BOOL, 'Whether this custom filter is applied'),
             ])),
+            'customfilterplaced' => new external_value(PARAM_BOOL, 'Whether the view template places its custom filter'),
             'customfilterid' => new external_value(PARAM_INT, 'The custom filter applied, 0 for none'),
             'emptycontent' => new external_value(PARAM_TEXT, 'Text to show when there are no entries'),
             'warnings' => new external_warnings(),
@@ -209,6 +210,7 @@ class get_mobile_entries extends external_api {
                 'fill' => new external_value(PARAM_ALPHA, 'Button fill: solid, outline or clear'),
                 'expand' => new external_value(PARAM_BOOL, 'Whether the button takes the full width'),
             ], 'A link to another view; missing for HTML and the entries', VALUE_OPTIONAL),
+            'customfilter' => new external_value(PARAM_INT, 'The custom filter whose form is shown here', VALUE_OPTIONAL),
         ]), $desc);
     }
 }

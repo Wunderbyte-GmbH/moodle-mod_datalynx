@@ -1191,10 +1191,8 @@ class board_builder {
                 'type' => 'grid',
                 'data' => [
                     'perpage' => 20,
-                    // Allow all filters: a view that forces its filter hides the search form, and a
-                    // permitted-filters whitelist blocks ad-hoc filters, which is what a custom filter is.
-                    // The offers filter still applies until the visitor searches.
-                    'param5' => 1,
+                    // The view forces the offers filter; the search only narrows it, and "Fahrttyp" is
+                    // fixed to "Fahrt anbieten" in it (mod_datalynx#345).
                     'esection' => $list('Fahrt suchen', '<p class="text-muted">Tragen Sie ein, wo Sie losfahren und wo Sie '
                         . 'hinwollen. Gefunden werden auch Fahrten, bei denen Sie nur ein Stück mitfahren.</p>'
                         . '##customfilter:Fahrt suchen##<div class="mt-3">##entries##</div>'

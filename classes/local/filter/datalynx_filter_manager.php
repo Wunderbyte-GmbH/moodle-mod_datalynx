@@ -78,17 +78,9 @@ class datalynx_filter_manager {
             return new datalynx_filter($filter);
         }
 
-        // Custom filter submission (routed via a negative filter id). User filters are no longer
-        // persisted in user preferences; any other negative id falls through to the default filter.
+        // A negative id is no saved filter: user filters are no longer persisted, and a custom
+        // filter search (USER_FILTER_SET) narrows the view's filter (base::set_filter()).
         if ($filterid < 0) {
-            $view = !empty($options['view']) ? $options['view'] : null;
-            $customfilter = !empty($options['customfilter']) ? $options['customfilter'] : null;
-
-            if ($customfilter && $view && $view->is_active()) {
-                $filter = $this->set_user_filter($filterid, $view, $customfilter);
-                return new datalynx_filter($filter);
-            }
-
             $filterid = 0;
         }
 
@@ -489,20 +481,22 @@ class datalynx_filter_manager {
      * @param stdClass $formdata the submitted custom filter form
      * @param stdClass $customfilter the datalynx_customfilters record
      * @param \mod_datalynx\local\view\base|null $view the view the form was shown in; null: all fields
+     * @param array $locked the choices the view's filter fixes (customfilter_controls::locked())
      * @return datalynx_filter
      */
     public function get_filter_from_customfilterform(
         $filter,
         $formdata,
         $customfilter,
-        ?\mod_datalynx\local\view\base $view = null
+        ?\mod_datalynx\local\view\base $view = null,
+        array $locked = []
     ): datalynx_filter {
         $search = new customfilter_search($this->dlx, $customfilter);
         $formdata = (object) $formdata;
         // The same inputs and the same reading as the Moodle App (customfilter_controls).
         $values = customfilter_controls::values($search, $view, customfilter_controls::inputs_from($formdata), $formdata);
 
-        $criteria = $search->criteria($view, $values);
+        $criteria = $search->criteria($view, $values, $locked);
         if ($criteria['search'] !== '') {
             $filter->search = $criteria['search'];
         }
@@ -945,33 +939,25 @@ class datalynx_filter_manager {
     }
 
     /**
-     * Applies the given filter id as the active user filter for the given view.
+     * The search of a submitted custom filter form of a view, or null when the form was not
+     * submitted (mod_datalynx#345).
      *
-     * @param int $filterid
      * @param \mod_datalynx\local\view\base $view
-     * @param bool $customfilter
-     * @return datalynx_filter
+     * @param stdClass $customfilter the datalynx_customfilters record
+     * @param array $locked the choices the view's filter fixes (customfilter_controls::locked()):
+     *                      what is posted for them is ignored
+     * @return array|null see customfilter_search::criteria()
      */
-    public function set_user_filter($filterid, \mod_datalynx\local\view\base $view, $customfilter = false): datalynx_filter {
-        global $DB;
-
-        $filter = new datalynx_filter((object) ['id' => $filterid, 'dataid' => $this->dlx->id()]);
-
-        // Custom filter form.
-        if ($customfilter) {
-            $customfilter = \mod_datalynx\local\definition_cache::get_record($this->dlx->id(), 'customfilters', (int) $customfilter)
-                ?? $DB->get_record('datalynx_customfilters', ['id' => $customfilter]);
-            $filterform = $this->get_customfilter_frontend_form($filter, $view, $customfilter);
-            // Return to form (on reload button press).
-            if ($filterform->no_submit_button_pressed()) {
-                return $filter;
-            } else if ($formdata = $filterform->get_data()) {
-                // Process validated.
-                $filter = $this->get_filter_from_customfilterform($filter, $formdata, $customfilter, $view);
-            }
+    public function get_customfilter_criteria(\mod_datalynx\local\view\base $view, stdClass $customfilter, array $locked): ?array {
+        $form = $this->get_customfilter_frontend_form($view->get_filter(), $view, $customfilter);
+        if ($form->no_submit_button_pressed() || !($formdata = $form->get_data())) {
+            return null;
         }
+        $search = new customfilter_search($this->dlx, $customfilter);
+        $formdata = (object) $formdata;
+        $values = customfilter_controls::values($search, $view, customfilter_controls::inputs_from($formdata), $formdata);
 
-        return $filter;
+        return $search->criteria($view, $values, $locked);
     }
 
     // HELPERS.

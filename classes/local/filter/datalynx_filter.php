@@ -618,6 +618,63 @@ class datalynx_filter {
     }
 
     /**
+     * Puts sort options before the current ones: they decide first, the current ones break ties.
+     *
+     * @param array $sorties fieldid => sortdir pairs
+     */
+    public function prepend_sort_options(array $sorties): void {
+        if ($sorties) {
+            $sortoptions = $sorties + serialized::to_array($this->customsort);
+            $this->customsort = serialize($sortoptions);
+        }
+    }
+
+    /**
+     * Narrows the current search: every criterion is added to the AND criteria of its field,
+     * also of a field the search already has (mod_datalynx#345).
+     *
+     * All AND criteria and the one OR group of a filter must hold together (get_search_sql()), so
+     * the filter can only lose entries, never gain any. A criterion the field already has is not
+     * added twice. Only the AND criteria are taken; the custom filter and the URL query
+     * (get_search_options_from_query()) make no others.
+     *
+     * @param array $searchies fieldid => ['AND' => criteria, 'OR' => criteria]
+     */
+    public function narrow_search_options(array $searchies): void {
+        if (!$searchies) {
+            return;
+        }
+        $searchoptions = serialized::to_array($this->customsearch);
+        $key = fn($criterion): string => json_encode(self::criterion_strings($criterion));
+        foreach ($searchies as $fieldid => $searchfield) {
+            foreach ((array) ($searchfield['AND'] ?? []) as $criterion) {
+                if (!$criterion) {
+                    continue;
+                }
+                $have = array_map($key, $searchoptions[$fieldid]['AND'] ?? []);
+                if (!in_array($key($criterion), $have, true)) {
+                    $searchoptions[$fieldid]['AND'][] = $criterion;
+                }
+            }
+        }
+        $this->customsearch = $searchoptions ? serialize($searchoptions) : '';
+    }
+
+    /**
+     * A criterion with its values as strings, so the same criterion read from a URL and from a
+     * stored filter compare equal.
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    private static function criterion_strings($value) {
+        if (is_array($value)) {
+            return array_map([self::class, 'criterion_strings'], $value);
+        }
+        return is_scalar($value) || $value === null ? (string) $value : $value;
+    }
+
+    /**
      * Appends additional search options to the current custom search settings.
      *
      * @param array $searchies fieldid => search option pairs

@@ -221,7 +221,10 @@ class datalynxview_patterns {
         foreach ($tags as $tag) {
             if ($tag == '##entries##') {
                 $replacements[$tag] = '##entries##';
-            } else if (in_array($tag, $webonly) || (!$pagecontrols && strpos($tag, '##customfilter') === 0)) {
+            } else if (!$pagecontrols && strpos($tag, '##customfilter:') === 0) {
+                // The client shows its own form for the custom filter at this place (app_links::parts()).
+                $replacements[$tag] = $tag;
+            } else if (in_array($tag, $webonly)) {
                 $replacements[$tag] = '';
             } else {
                 if (in_array($tag, $info)) {
@@ -561,17 +564,16 @@ class datalynxview_patterns {
         if ($view->user_is_editing()) {
             return '';
         }
+        // A custom filter only narrows the view's filter, so it is offered also where the view
+        // forces its filter (mod_datalynx#345). After an entry was updated only a continue button
+        // is shown, so there is no form.
+        if (strpos($tag, '##customfilter') === 0) {
+            return $this->view->entriesprocessedsuccessfully ? '' : $this->print_custom_filter($tag, true);
+        }
         if (!$view->is_forcing_filter() && (!$filter->id || $filter->customsearch || !empty($options['entriescount']))) {
             switch ($tag) {
                 case '##quickperpage##':
                     return $this->print_quick_perpage(true);
-            }
-            // When we just updated an entry, only a continue button is shown, so do not display the form.
-            if ($this->view->entriesprocessedsuccessfully) {
-                return '';
-            }
-            if (strpos($tag, '##customfilter') !== false && !$view->user_is_editing()) {
-                return $this->print_custom_filter($tag, true);
             }
         }
         if ($tag == '##quicksearch##') {

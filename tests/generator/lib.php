@@ -80,11 +80,11 @@ class mod_datalynx_generator extends testing_module_generator {
 
     /**
      * A ride offer on a board: a route between two places the test geocoder knows, on a day relative
-     * to today, published.
+     * to today, published. With type "request" a ride request instead.
      *
      * @param array $record datalynxid, userid (the driver), from, to (wien, graz, baden, linz), days
      *                      (default 7), time (default 08:00), seats (default 2), detour (default 20),
-     *                      photo (1 for a parking photo)
+     *                      photo (1 for a parking photo), type (offer, the default, or request)
      * @return int the entry id
      */
     public function create_ride(array $record): int {
@@ -114,7 +114,8 @@ class mod_datalynx_generator extends testing_module_generator {
             (object) ['id' => $entryid],
             ['waypoints' => json_encode($stops)]
         );
-        $contents = ['Fahrttyp' => '1', 'Freie Plätze' => (string) ($record['seats'] ?? 2),
+        $type = ($record['type'] ?? 'offer') === 'request' ? '2' : '1';
+        $contents = ['Fahrttyp' => $type, 'Freie Plätze' => (string) ($record['seats'] ?? 2),
             'Umweg' => (string) ($record['detour'] ?? 20), 'Veröffentlicht' => '#1#', 'Kennzeichen' => 'W-1234A'];
         foreach ($contents as $name => $content) {
             if (isset($ids[$name])) {

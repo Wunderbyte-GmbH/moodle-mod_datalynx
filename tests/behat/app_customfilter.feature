@@ -49,8 +49,8 @@ Feature: Use a custom filter of a datalynx view in the Moodle App
     And I press "Fruits" in the app
     And I should find "Showing 3 of 3 entries" in the app
 
-    When I press "Find" in the app
-    And I press "Datalynx field Colour" in the app
+    # The form of the custom filter is open where the view template places it (#345).
+    When I press "Datalynx field Colour" in the app
     And I press "Red" in the app
     And I press "OK" in the app
     And I press "Apply" in the app

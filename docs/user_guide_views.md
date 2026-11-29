@@ -172,10 +172,19 @@ Each view has three filter settings, shown when you edit the view:
 - **Open switching:** Enable *Allow all filters*. Users can pick any visible filter. The *Permitted filters* list is ignored while this is on.
 
 > **Pro-Tip**  
-> While a *Permitted filters* list is in force, personal (saved) filters and ad-hoc custom/advanced searches that would *replace* the base filter are blocked, so they cannot be used to widen what a user sees. Quick search and per-entry links still work — they only narrow the results further.
+> While a *Permitted filters* list is in force, personal (saved) filters that would *replace* the base filter are blocked, so they cannot be used to widen what a user sees. Quick search, custom filters and per-entry links still work — they only narrow the results further.
 
-> **Building a search view?**  
-> The same protection is what stops a `##customfilter:NAME##` search form from working, and it fails in two different ways: a locked view hides the form altogether, while a view offering a choice of *Permitted filters* renders the form but ignores what people type into it. A view whose purpose *is* searching therefore needs **Allow all filters** on and **Permitted filters** empty. Its *Default filter* still decides what is listed until somebody searches, so that remains the way to scope the view. (A view with no default filter at all searches fine too — the conflict only arises once a filter is being enforced.)
+### Custom filters and the view's filter
+
+A search form (`##customfilter:NAME##`) **only narrows** the filter the view shows: the filter chosen in the filter menu, else the view's *Default filter*, else the instance's default filter. Whatever somebody enters, the search can never list an entry that filter excludes.
+
+- **Locked views search too.** The form works in every setting above, including a locked view. A search page therefore does not need **Allow all filters**: leave it off, and the view keeps its filter while people search within it.
+- **Choices the filter has made are fixed.** When the view's filter has a condition on a choice field (single or multiple choice, approval, status) that the custom filter also offers, the form shows that field as fixed text with the filter's value, for example *Ride type: Offer a ride*, and ignores any input for it. The same goes for the full-text search when the filter has a search text, and for the author search when the filter has a condition on the author.
+- **Other fields narrow further.** A text, number, date, route or schedule field the filter also has a condition on stays open: both conditions must hold. A ride board that lists only upcoming rides can still be searched for a date.
+- **Sorting** chosen in the form comes first; the filter's own sort order breaks ties.
+- **Reset** returns to the filter's list.
+
+A view without any filter searches all entries the user may see.
 
 ### Upgrade note
 

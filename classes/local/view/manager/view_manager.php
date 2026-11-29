@@ -65,10 +65,12 @@ abstract class view_manager {
      * @param datalynx|int $datalynx the instance, or its id
      * @param int $viewid
      * @param array $filteroptions options as view\base::set_filter() reads them
+     * @param bool $customfilter the search options were built by the server from a custom filter
+     *                           of the view, which only narrows the view's filter
      * @return base
      * @throws coding_exception for a view the user cannot see or of another type
      */
-    public function open_view(datalynx|int $datalynx, int $viewid, array $filteroptions = []): base {
+    public function open_view(datalynx|int $datalynx, int $viewid, array $filteroptions = [], bool $customfilter = false): base {
         $dlx = $datalynx instanceof datalynx ? $datalynx : new datalynx($datalynx);
         $viewrecords = $dlx->get_view_records(true);
         $label = $this->get_view_label();
@@ -83,7 +85,10 @@ abstract class view_manager {
 
         $view = $dlx->get_view($viewrecord->type, $viewrecord, false);
         if ($view->is_forcing_filter()) {
-            $filteroptions = array_diff_key($filteroptions, array_flip(self::FORCED_FILTER_OPTIONS));
+            // The search of a custom filter, built by the server, only narrows the forced filter
+            // (mod_datalynx#345); another filter is never chosen.
+            $dropped = $customfilter ? ['filterid'] : self::FORCED_FILTER_OPTIONS;
+            $filteroptions = array_diff_key($filteroptions, array_flip($dropped));
         }
         if ($filteroptions) {
             $view->set_filter($filteroptions, true);

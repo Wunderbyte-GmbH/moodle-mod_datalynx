@@ -259,21 +259,17 @@ narrowing by. Then put its tag in the browse view's section template:
 The form offers **Travelling from**, **Travelling to** and **Within (km)**, with the same
 address lookup as the entry form.
 
-> **Two view settings decide whether this works at all.** A view that *forces* one filter hides
-> its search form, and a **Permitted filters** whitelist blocks ad-hoc searches outright. In the
-> view's settings turn on **Allow all filters** and leave **Permitted filters** empty. The
-> view's own filter still decides what is listed until somebody searches — so set the view
-> filter to `Offers only` and passengers see offers by default, then search within them.
+> **The search stays within the view's filter.** Set the view filter to `Offers only`: passengers
+> see offers, and a search only narrows them. **Allow all filters** is not needed; leave it off so
+> nobody can switch the page to another filter.
 
 Also add a saved filter `Offers only` (**Manage → View Filters**, condition `Ride type` =
 `Offer a ride`) to use as that view filter, and a matching `Requests only` if you want a second
 board of people looking for a lift.
 
-> **A search replaces the view's filter, it does not add to it.** Once somebody presses
-> **Search**, what they typed *is* the filter — so an `Offers only` view starts out showing
-> offers, but the results of a route search include requests too. That is why `Ride type`
-> belongs in the search form: it lets people narrow back down to offers themselves. Seeing who
-> else is looking for the same trip is often useful anyway.
+> **A search adds to the view's filter, it never replaces it.** The results of a route search on
+> an `Offers only` view are offers only. If `Ride type` is in the search form as well, the form
+> shows it as fixed text, *Offer a ride*, because the view's filter has already chosen it.
 
 **How the route search behaves** — the two properties that surprise people:
 
@@ -592,7 +588,7 @@ Stated plainly so you can plan around it:
 - [ ] Billing variant: `moodle/user:editownprofile` allowed for authenticated users, or the IBAN
       cannot be entered in the Fahrtenschein
 - [ ] End-to-end test done with two real accounts (step 5)
-- [ ] Search view set to **Allow all filters**, with **Permitted filters** empty (step 4)
+- [ ] Search view with the view filter `Offers only` (step 4)
 - [ ] Location precision left approximate, unless you decided otherwise deliberately
 - [ ] Activity description explains posting, finding, and agreeing a meeting point
 

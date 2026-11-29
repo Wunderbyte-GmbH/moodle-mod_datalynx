@@ -85,3 +85,17 @@ Feature: Ride sharing board with Fahrtenschein
     And I should see "Erste-Hilfe-Schulung"
     And I should see "PDF herunterladen" in the ".card-footer" "css_element"
     And I should not see "Bearbeiten" in the ".card-footer" "css_element"
+
+  Scenario: A search on "Fahrt suchen" only narrows the offers: the ride type is fixed and requests never show
+    Given the following "mod_datalynx > rides" exist:
+      | board        | driver     | from | to   | days | type    |
+      | Mitfahrbörse | passenger1 | linz | graz | 7    | request |
+    And I am on the "Mitfahrbörse" "datalynx activity" page logged in as "passenger1"
+    And I follow "Fahrt suchen"
+    Then I should see "Karlsplatz, 1010 Wien"
+    And I should not see "Hauptplatz, 4020 Linz"
+    And I click on "Search" "link" in the ".datalynx-customfilter" "css_element"
+    And I should see "Fahrt anbieten" in the ".datalynx-customfilter-fixed" "css_element"
+    And I press "Search"
+    And I should see "Karlsplatz, 1010 Wien"
+    And I should not see "Hauptplatz, 4020 Linz"

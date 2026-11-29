@@ -166,16 +166,17 @@ final class customfilter_form_test extends advanced_testcase {
     }
 
     /**
-     * The page offers the view's custom filter; applying it filters, and the values travel with
-     * every later request of the page.
+     * The page offers the view's custom filter with its form open; applying it filters, and the
+     * values travel with every later request of the page.
      */
     public function test_apply_and_carry(): void {
+        // The form is open from the start (mod_datalynx#345), nothing filtered yet.
         $state = $this->page([]);
-        $this->assertSame([['id' => $this->customfilter->id, 'name' => 'Find', 'active' => false]], $state['customfilters']);
-        $this->assertNull($state['customfilter']);
+        $this->assertSame([['id' => $this->customfilter->id, 'name' => 'Find', 'active' => true]], $state['customfilters']);
+        $this->assertSame($this->customfilter->id, $state['customfilter']['id']);
         $this->assertCount(3, $state['entries']);
 
-        // Opening the filter: its form, nothing filtered yet.
+        // Opening the filter by its id: the same form.
         $state = $this->page(['customfilterid' => $this->customfilter->id]);
         $this->assertTrue($state['customfilters'][0]['active']);
         $controls = array_column($state['customfilter']['controls'], 'control', 'key');

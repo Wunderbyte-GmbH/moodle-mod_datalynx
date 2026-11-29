@@ -23,7 +23,7 @@ the same view offers it on the web.
 | **Switch view** | The user can see more than one view | All views the user may see are listed |
 | **Search** | The view does not force its filter | The same quick search as on the web |
 | **Switch filter** | The view does not force its filter and saved filters exist | Respects **Permitted filters** of the view |
-| **Custom filter** | The view contains `##customfilter:NAME##` | Shown as chips above the entries; tap to open the form |
+| **Custom filter** | The view contains `##customfilter:NAME##` | The form is shown where the tag is, open from the start; also where the view forces its filter |
 | **Add an entry** | The view contains `##addnewentry##` or `##addnewentries##`, and the user may add entries | The button appears where the tag is; the entry limit of the activity applies |
 | **Edit an entry** | The view contains `##edit##`, and the user may edit the entry | See *Editing in the app* below |
 | **Delete an entry** | The view contains `##delete##`, and the user may delete the entry | Asks for confirmation; one entry at a time |
@@ -180,10 +180,12 @@ wizard runs in the app, step by step, ending on "Meine Fahrten".
 
 Add the tag `##customfilter:NAME##` to a view, and that custom filter is offered in the app.
 
-1. The user taps the filter's chip above the entries.
-2. The app shows the filter's fields, sort field and sort direction.
+1. The app shows the form where the tag is in the view template, open from the start: the
+   filter's fields, sort field and sort direction. (With the tag only in the entry template, the
+   form is above the entries.)
+2. A field whose value the view's filter already chooses is shown as fixed text with a lock.
 3. **Apply** filters the list, **Clear** empties the form.
-4. Tapping the chip again switches the custom filter off.
+4. With several custom filters on one page, a button opens each of the others.
 
 Most field types can be searched in the app: text, number, date, entry time, single and multiple
 choice, tags, files (present or missing), approval, status and team members.
@@ -197,8 +199,9 @@ choice, tags, files (present or missing), approval, status and team members.
 
 Fields that cannot be searched in the app are named under the form.
 
-As on the web, a search replaces the view's own filter: a ride board that lists only offers until
-someone searches lists everything that matches the search. **Clear** shows the view's list again.
+As on the web, a search only narrows the view's own filter (see *Custom filters and the view's
+filter* in the views guide): a ride board that lists only offers lists only the offers that match
+the search. **Clear** shows the view's list again.
 
 ---
 

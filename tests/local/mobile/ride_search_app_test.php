@@ -138,9 +138,9 @@ final class ride_search_app_test extends advanced_testcase {
      * rides as the web's search with the coordinates its address picker fills in.
      */
     public function test_route_from_addresses_matches_the_web_search(): void {
-        // The request is found too: a search replaces the view's offers filter, as on the web.
+        // The search narrows the view's offers filter (mod_datalynx#345): the request stays out.
         $state = $this->page($this->search(['_from' => 'Wiener Neustadt', '_to' => 'Graz', '_radius' => '10']));
-        $this->assertSame(['commute', 'request'], $this->names($state));
+        $this->assertSame(['commute'], $this->names($state));
 
         [, $wnlat, $wnlng] = self::PLACES['wiener neustadt'];
         [, $grazlat, $grazlng] = self::PLACES['graz'];
@@ -165,7 +165,7 @@ final class ride_search_app_test extends advanced_testcase {
         $this->assertSame('', $route['toplace']);
         $this->assertSame([get_string('searchnotfound', 'datalynxfield_itinerary', 'Atlantis')], $route['notes']);
         // The end that was found still searches: rides leaving from Wiener Neustadt.
-        $this->assertSame(['commute', 'back', 'request'], $this->names($state));
+        $this->assertSame(['commute', 'back'], $this->names($state));
 
         $state = $this->page($this->search(['_from' => 'Atlantis']));
         $this->assertSame(['commute', 'south', 'back'], $this->names($state), 'no search: the offers filter');
@@ -177,7 +177,7 @@ final class ride_search_app_test extends advanced_testcase {
     public function test_schedule_from_inputs_matches_the_web_search(): void {
         $monday = '2026-11-30';
         $state = $this->page($this->search(['_date' => $monday], 'Termin'));
-        $this->assertSame(['commute', 'south', 'request'], $this->names($state));
+        $this->assertSame(['commute', 'south'], $this->names($state));
 
         $day = \mod_datalynx\local\date_input::to_day($monday);
         $web = $this->payload_with_criteria([$this->ids['Termin'] => ['AND' => [['', '', [
@@ -192,7 +192,7 @@ final class ride_search_app_test extends advanced_testcase {
 
     /**
      * Route and date together: Wiener Neustadt to Graz on a Tuesday finds nothing, on a Monday
-     * the commute and the request.
+     * the commute (the request is no offer).
      */
     public function test_route_and_date_together(): void {
         $route = ['_from' => 'Wiener Neustadt', '_to' => 'Graz'];
@@ -200,19 +200,29 @@ final class ride_search_app_test extends advanced_testcase {
         $this->assertSame([], $this->names($this->page($tuesday)));
 
         $monday = $this->search($route) + $this->search(['_date' => '2026-11-30'], 'Termin');
-        $this->assertSame(['commute', 'request'], $this->names($this->page($monday)));
+        $this->assertSame(['commute'], $this->names($this->page($monday)));
     }
 
     /**
-     * Without a search the view filter applies, after a search it does not, as on the web; an
+     * A search narrows the view filter, as on the web (mod_datalynx#345): the request never shows,
+     * the type the view filter chooses is fixed in the form and a type sent for it is ignored; an
      * empty form ("clear") shows the view filter's list again.
      */
-    public function test_view_filter_until_a_search(): void {
+    public function test_search_narrows_the_view_filter(): void {
         $base = ['cmid' => $this->dlx->cm->id, 'courseid' => $this->course->id, 'viewid' => $this->viewid];
         $this->assertSame(['commute', 'south', 'back'], $this->names($this->page($base)));
 
         $searched = $this->page($this->search(['_from' => 'Wiener Neustadt', '_to' => 'Graz']));
-        $this->assertContains('request', $this->names($searched));
+        $this->assertSame(['commute'], $this->names($searched));
+        $type = $this->control($searched, $this->ids['Fahrttyp']);
+        $this->assertTrue($type['locked']);
+        $this->assertSame('Angebot', $type['fixed']);
+        $this->assertFalse($this->control($searched, $this->ids['Route'])['locked']);
+
+        // Asking for requests in the fixed type changes nothing.
+        $route = $this->search(['_from' => 'Wiener Neustadt', '_to' => 'Graz']);
+        $asked = $this->page($route + ['cf_' . $this->ids['Fahrttyp'] => '2']);
+        $this->assertSame(['commute'], $this->names($asked));
 
         $cleared = $this->page($base + ['customfilterid' => $this->customfilterid, 'cfapply' => 1]);
         $this->assertSame(['commute', 'south', 'back'], $this->names($cleared));
@@ -291,14 +301,16 @@ final class ride_search_app_test extends advanced_testcase {
     }
 
     /**
-     * The entries the web finds for criteria: its custom filter form makes a fresh filter holding
-     * only the search (datalynx_filter_manager::set_user_filter()), not the view's filter.
+     * The entries the web finds for criteria: its custom filter narrows the view's offers filter
+     * (base\view::set_filter()).
      *
      * @param array $criteria
      * @return array ['entries' => [['id' => …], …]] like a page state
      */
     private function payload_with_criteria(array $criteria): array {
-        $filter = new datalynx_filter((object) ['dataid' => $this->dlx->id(), 'id' => 0, 'customsearch' => $criteria]);
+        $view = $this->dlx->get_view('grid', $this->viewid, false);
+        $filter = clone $view->get_base_filter();
+        $filter->narrow_search_options($criteria);
         $entries = new datalynx_entries(new datalynx($this->dlx->id()), $filter);
         $entries->set_content();
 
