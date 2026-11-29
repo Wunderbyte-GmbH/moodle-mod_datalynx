@@ -47,6 +47,7 @@ A safe permission setup protects privacy and prevents accidental workflow change
 | Manage templates | Can modify presentation and behavior broadly | Editing teacher, manager |
 | Manage entries | Can perform wide operational actions | Editing teacher, manager |
 | Approve entries | Controls publication/moderation flow | Teacher, editing teacher, manager |
+| View drafts (`mod/datalynx:viewdrafts`) | Shows other users' entries that are still drafts | Manager |
 | Edit after final submission (`mod/datalynx:editfinalsubmission`) | Allows changing an entry *after* it has reached **Final submission** status | Editing teacher, manager |
 | Write entries | Allows user submissions | Student and higher roles (as configured) |
 | Manage comments/ratings | Controls review interactions | Teacher and above |
@@ -88,6 +89,27 @@ Datalynx supports role-targeted view links and privilege mapping so different us
 
 > **Warning**  
 > Changing permissions mid-term can immediately alter visibility of existing entries.
+
+### Drafts and final submissions
+
+An entry has one of two submission statuses: **Draft** or **Final submission**. Activities whose entries need no submission (a catalogue, a glossary) use no status tag; their entries have no status and are visible as usual.
+
+| Status | Who sees the entry |
+|---|---|
+| Draft | Its author, and users with `mod/datalynx:viewdrafts` (managers by default) |
+| Final submission | Everybody who may view entries in the view |
+| No status ("Not set") | Everybody who may view entries in the view |
+
+An entry gets its status when it is saved in a form with a status tag:
+
+- `##status:draft##` saves it as draft, without showing anything. Put it into the **first form** of a new entry, so the entry stays private from its first save.
+- `##status##` shows the draft / final submission switch, so the user decides when to hand in.
+- `##status:final##` submits it finally, without showing anything, e.g. in a "Submit" step.
+
+A form without a status tag leaves the status as it is. So a new entry saved only in forms without a status tag has **no status** and is visible to others, unlike a draft. See *Status* in the field formats guide.
+
+> **Pro-Tip**  
+> Reviewers and coordinators usually should see only what has been handed in. Do not give them `mod/datalynx:viewdrafts`; put `##status:draft##` into the first form instead, then their views list final submissions only.
 
 ### Locking entries at final submission
 

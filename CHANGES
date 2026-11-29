@@ -1,6 +1,26 @@
 mod_datalynx changes
 ====================
 
+2026-11-29
+----------
+
+- Status field formats (#344): ##status:draft## and ##status:final## save
+  the status of an entry in a form without showing the switch. Put
+  ##status:draft## into the first form of a new entry, so the entry is a
+  draft from its first save. Without it, an entry saved only in forms
+  without a status tag has no status ("Not set") and is visible to others,
+  while drafts are not. ##status:final## submits the entry finally.
+  - The status format has the option "Display in forms": switch (as
+    ##status##), hidden: save as draft, hidden: save as final submission.
+    The formats named draft and final work without being created first.
+  - The view decides the saved status, not the posted value. A form never
+    turns a final submission back into a draft, also not for users with
+    editfinalsubmission. Outside forms the hidden formats show nothing.
+  - ##status## without a format, visibility, settings and the database are
+    unchanged. Existing entries keep their status.
+  - Docs: field formats guide (Status), permissions guide (Drafts and final
+    submissions).
+
 2026-11-18
 ----------
 

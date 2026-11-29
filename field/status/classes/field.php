@@ -46,6 +46,23 @@ class field extends datalynxfield_no_content {
         return ['' => PARAM_INT];
     }
 
+    /**
+     * A tag with a hidden format (e.g. ##status:draft##) stores the status of its format, whatever
+     * the form posts.
+     *
+     * @param string $contentname
+     * @param mixed $value
+     * @param array $options render options of the tag, with its 'field_format'
+     * @return mixed
+     */
+    public function clean_submitted_value(string $contentname, $value, array $options = []) {
+        $format = $options['field_format'] ?? null;
+        if ($contentname === '' && $format instanceof field_format && $format->get_saved_status() !== null) {
+            return $format->get_saved_status();
+        }
+        return parent::clean_submitted_value($contentname, $value, $options);
+    }
+
     /** @var string Field type. */
     public $type = 'status';
 

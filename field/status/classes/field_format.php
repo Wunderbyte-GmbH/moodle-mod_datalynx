@@ -19,26 +19,81 @@ namespace datalynxfield_status;
 /**
  * Field format implementation for status fields.
  *
+ * A status format decides how ##status:<format>## works in a form: as the draft/final switch, or as
+ * a hidden element that saves the entry as draft or as final submission.
+ *
  * @package    datalynxfield_status
  * @copyright  2026 David Bogner
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class field_format extends \mod_datalynx\local\field_format\base {
+    /** @var string The draft/final switch, as ##status##. */
+    const DISPLAY_SWITCH = 'switch';
+
+    /** @var string Hidden element, the entry is saved as draft. */
+    const DISPLAY_DRAFT = 'draft';
+
+    /** @var string Hidden element, the entry is saved as final submission. */
+    const DISPLAY_FINAL = 'final';
+
+    /**
+     * The display options.
+     *
+     * @return array display => label
+     */
+    public static function display_options(): array {
+        return [
+            self::DISPLAY_SWITCH => get_string('fieldformatdisplayswitch', 'datalynxfield_status'),
+            self::DISPLAY_DRAFT => get_string('fieldformatdisplaydraft', 'datalynxfield_status'),
+            self::DISPLAY_FINAL => get_string('fieldformatdisplayfinal', 'datalynxfield_status'),
+        ];
+    }
+
     /**
      * Defines configuration elements on the form.
      *
      * @param \MoodleQuickForm $mform
      */
     public function config_form(\MoodleQuickForm &$mform): void {
-        // Default implementation does not add any extra elements.
+        $mform->addElement('select', 'display', get_string('fieldformatdisplay', 'datalynxfield_status'), self::display_options());
+        $mform->addHelpButton('display', 'fieldformatdisplay', 'datalynxfield_status');
+        $mform->setDefault('display', self::DISPLAY_SWITCH);
     }
 
     /**
-     * Returns whether this field format supports custom configuration options.
+     * The formats named draft and final save the status hidden, so ##status:draft## and
+     * ##status:final## work without configuring them first.
      *
-     * @return bool
+     * @param string $name
+     * @return array
      */
-    public function has_options(): bool {
-        return false;
+    public function get_default_settings_for_name(string $name): array {
+        if ($name === self::DISPLAY_DRAFT || $name === self::DISPLAY_FINAL) {
+            return ['display' => $name];
+        }
+        return [];
+    }
+
+    /**
+     * How the status shows in a form.
+     *
+     * @return string one of the DISPLAY_* constants
+     */
+    public function get_display(): string {
+        $display = (string) $this->get_setting('display', self::DISPLAY_SWITCH);
+        return array_key_exists($display, self::display_options()) ? $display : self::DISPLAY_SWITCH;
+    }
+
+    /**
+     * The status a form with this format saves, or null when the user chooses it with the switch.
+     *
+     * @return int|null
+     */
+    public function get_saved_status(): ?int {
+        return match ($this->get_display()) {
+            self::DISPLAY_DRAFT => field::STATUS_DRAFT,
+            self::DISPLAY_FINAL => field::STATUS_FINAL_SUBMISSION,
+            default => null,
+        };
     }
 }

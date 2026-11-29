@@ -24,5 +24,16 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['fieldformatdisplay'] = 'Darstellung in Formularen';
+$string['fieldformatdisplay_help'] = 'Wie ##status:<Formatname>## in einem Formular wirkt.
+
+* **Schalter**: der Schalter Entwurf / finale Abgabe, wie ##status##.
+* **Versteckt: als Entwurf speichern**: Es wird nichts angezeigt; beim Speichern des Formulars wird der Eintrag als Entwurf gespeichert. Setzen Sie es in das erste Formular eines neuen Eintrags, dann ist der Eintrag ab dem ersten Speichern ein Entwurf und andere sehen ihn erst nach der finalen Abgabe.
+* **Versteckt: als finale Abgabe speichern**: Es wird nichts angezeigt; beim Speichern des Formulars wird der Eintrag final abgegeben.
+
+Eine finale Abgabe wird durch ein Formular nie wieder zum Entwurf. Außerhalb von Formularen zeigen die versteckten Formate nichts an. Die Formate mit den Namen *draft* und *final* sind versteckte Formate und funktionieren, ohne dass man sie anlegt.';
+$string['fieldformatdisplaydraft'] = 'Versteckt: als Entwurf speichern';
+$string['fieldformatdisplayfinal'] = 'Versteckt: als finale Abgabe speichern';
+$string['fieldformatdisplayswitch'] = 'Schalter (Entwurf / finale Abgabe)';
 $string['pluginname'] = 'Datalynx Status-Feld';
 $string['privacy:metadata'] = 'Das Statusfeld speichert selbst keine Daten. Der Status ist Teil des Eintrags, den mod_datalynx exportiert und löscht.';

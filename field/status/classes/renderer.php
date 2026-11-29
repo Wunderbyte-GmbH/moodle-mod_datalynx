@@ -26,6 +26,7 @@ namespace datalynxfield_status;
 
 use html_writer;
 use mod_datalynx\local\field\datalynxfield_renderer;
+use mod_datalynx\local\field_format\manager as format_manager;
 use moodleform;
 use MoodleQuickForm;
 use stdClass;
@@ -35,20 +36,87 @@ use stdClass;
  */
 class renderer extends datalynxfield_renderer {
     /**
-     * The status switch takes input unless the entry is final and the user may not change that.
+     * The status tag a template uses: ##status## or ##status:<format>##, with the format it names.
+     *
+     * The formats named draft and final work without being created first (see
+     * field_format::get_default_settings_for_name()).
+     *
+     * @param string $tag
+     * @return array|null [field_format|null $format], null if the tag is no status tag
+     */
+    private function parse_tag(string $tag): ?array {
+        $tag = trim($tag, '@');
+        if ($tag === '##status##') {
+            return [null];
+        }
+        if (!preg_match('/^##status:([a-zA-Z0-9_]+)##$/', $tag, $matches)) {
+            return null;
+        }
+        $name = $matches[1];
+        foreach (format_manager::get_formats_for_instance($this->field->dlx()->id(), 'status') as $format) {
+            if ($format->get_name() === $name) {
+                return [$format];
+            }
+        }
+        $default = new field_format((object) ['fieldtype' => 'status', 'name' => $name, 'settings' => '']);
+        $settings = $default->get_default_settings_for_name($name);
+        if (!$settings) {
+            return null;
+        }
+        return [new field_format((object) ['fieldtype' => 'status', 'name' => $name, 'settings' => json_encode($settings)])];
+    }
+
+    /**
+     * The status a tag saves without a switch, null for ##status## and switch formats.
+     *
+     * @param string $tag
+     * @return int|null
+     */
+    private function saved_status(string $tag): ?int {
+        $format = $this->parse_tag($tag)[0] ?? null;
+        return $format ? $format->get_saved_status() : null;
+    }
+
+    /**
+     * The status takes input unless the entry is final and the user may not change that.
+     *
+     * A tag that saves the status hidden never changes a final submission, whatever the user may do.
      *
      * @param string $tag
      * @param stdClass $entry
      * @return bool
      */
     public function accepts_input(string $tag, stdClass $entry): bool {
-        if (trim($tag, '@') !== '##status##') {
+        if ($this->parse_tag($tag) === null) {
             return false;
         }
         $final = !empty($entry->id) && $entry->id > 0 && isset($entry->status)
             && (int) $entry->status === field::STATUS_FINAL_SUBMISSION;
+        if ($this->saved_status($tag) !== null) {
+            return !$final;
+        }
 
         return !$final || has_capability('mod/datalynx:editfinalsubmission', $this->field->dlx()->context);
+    }
+
+    /**
+     * The render options of a status tag, with the format it names.
+     *
+     * The submission service passes them to field::clean_submitted_value(), which stores the status
+     * of a hidden format instead of the posted value.
+     *
+     * @param string $tag
+     * @param stdClass|null $entry
+     * @param array|null $options
+     * @return array
+     */
+    public function resolve_render_options(string $tag, ?stdClass $entry, ?array $options = null): array {
+        $resolved = parent::resolve_render_options($tag, $entry, $options);
+        $format = $this->parse_tag($tag)[0] ?? null;
+        if ($format) {
+            $resolved[0]['field_format'] = $format;
+        }
+        return $resolved;
     }
 
     /**
@@ -73,19 +141,23 @@ class renderer extends datalynxfield_renderer {
             && !has_capability('mod/datalynx:editfinalsubmission', $this->field->dlx()->context);
 
         foreach ($tags as $tag) {
-            if ($edit && $statuslocked) {
-                if (trim($tag, '@') == "##status##") {
-                    $replacements[$tag] = ['html', $this->display_locked($entry)];
+            if ($this->parse_tag($tag) === null) {
+                continue;
+            }
+            $saved = $this->saved_status($tag);
+            if ($saved !== null) {
+                // A hidden format shows nothing; in a form it saves its status unless the entry is final.
+                if (($edit || !$entry) && $this->accepts_input($tag, $entry ?? new stdClass())) {
+                    $replacements[$tag] = ['', [[$this, 'display_hidden'], [$entry, ['status' => $saved]]]];
+                } else {
+                    $replacements[$tag] = ['html', ''];
                 }
+            } else if ($edit && $statuslocked) {
+                $replacements[$tag] = ['html', $this->display_locked($entry)];
             } else if (!$entry || $edit) {
-                if (trim($tag, '@') == "##status##") {
-                    $replacements[$tag] = ['', [[$this, 'display_edit'], [$entry, []]]];
-                }
+                $replacements[$tag] = ['', [[$this, 'display_edit'], [$entry, []]]];
             } else {
-                if (trim($tag, '@') == "##status##") {
-                    $replacements[$tag] = ['html', $this->display_browse($entry),
-                    ];
-                }
+                $replacements[$tag] = ['html', $this->display_browse($entry)];
             }
         }
         return $replacements;
@@ -136,6 +208,22 @@ class renderer extends datalynxfield_renderer {
         $mform->addElement('static', $fieldname . '_desc', '', '<small class="text-muted">' . $desc . '</small>');
         $PAGE->requires->js_call_amd('mod_datalynx/status_toggle', 'init'); // phpcs:ignore moodle.PHP.ForbiddenGlobalUse.BadGlobal
         $mform->addElement('html', '</div>');
+    }
+
+    /**
+     * Adds the status of a hidden format as a hidden element to the entry form.
+     *
+     * The value is only what the form posts; the stored status comes from the format
+     * (see field::clean_submitted_value()).
+     *
+     * @param MoodleQuickForm $mform entry form
+     * @param stdClass|null $entry the entry
+     * @param array $options ['status' => the status the format saves]
+     */
+    public function display_hidden(&$mform, $entry, array $options = []): void {
+        $fieldname = "field_{$this->field->id()}_" . ($entry->id ?? 0);
+        $mform->addElement('hidden', $fieldname, (int) ($options['status'] ?? field::STATUS_DRAFT));
+        $mform->setType($fieldname, PARAM_INT);
     }
 
     /**
@@ -238,6 +326,11 @@ class renderer extends datalynxfield_renderer {
 
         $patterns = [];
         $patterns["##status##"] = [true, $cat];
+        $patterns["##status:draft##"] = [true, $cat];
+        $patterns["##status:final##"] = [true, $cat];
+        foreach (format_manager::get_formats_for_instance($this->field->dlx()->id(), 'status') as $format) {
+            $patterns["##status:{$format->get_name()}##"] = [true, $cat];
+        }
 
         return $patterns;
     }

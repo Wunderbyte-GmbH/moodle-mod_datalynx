@@ -273,6 +273,7 @@ class manager {
         $fieldsbyname['timesubmitted'] = 'entrytime';
         $fieldsbyname['ratings'] = 'rating';
         $fieldsbyname['comments'] = 'comment';
+        $fieldsbyname['status'] = 'status';
 
         // Fetch all views for this datalynx instance.
         $views = $DB->get_records('datalynx_views', ['dataid' => $datalynxid]);

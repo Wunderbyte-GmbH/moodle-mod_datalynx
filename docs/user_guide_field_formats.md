@@ -135,6 +135,45 @@ The `entrytime` format applies to three built-in timestamp tags:
 
 ---
 
+### Status (`status`)
+
+The status field holds the submission status of an entry: **Draft** or **Final submission**. A status format decides how `##status:<format name>##` works in a form.
+
+| Setting | What it configures |
+|---|---|
+| **Display in forms** | **Switch**: the draft / final submission switch, the same as `##status##`. **Hidden: save as draft**: nothing is shown, and saving the form saves the entry as draft. **Hidden: save as final submission**: nothing is shown, and saving the form submits the entry finally. |
+
+The formats named **`draft`** and **`final`** are the two hidden ones. They work as soon as you put them into a template; you do not have to create them under **Field Formats** first.
+
+| Tag | In a form | In display mode |
+|---|---|---|
+| `##status##` | The draft / final submission switch | The status ("Draft", "Final submission") |
+| `##status:draft##` | Nothing visible; the entry is saved as draft | Nothing |
+| `##status:final##` | Nothing visible; the entry is submitted finally | Nothing |
+
+What the hidden formats save is decided by the view, not by the browser: a changed form value cannot submit an entry or turn it into a draft. A final submission is never turned back into a draft by a form, also not for users with `mod/datalynx:editfinalsubmission`.
+
+**When to use which:**
+
+- Your entries do not need a submission at all, e.g. a catalogue or a glossary: use no status tag. Entries then have no status and are shown to everybody who may view entries.
+- Entries are written first and handed in later, e.g. applications: put `##status:draft##` into the **first form** of a new entry, so the entry is a draft from its first save. Others see it only after its final submission (see *Drafts and final submissions* in the permissions guide).
+- The user should decide when to hand in: put `##status##` (the switch) into the last form.
+- Saving the last form is the submission, e.g. a "Submit application" step: put `##status:final##` into it instead.
+
+**Example: an application in three steps**
+
+| View | Entry template contains | Effect |
+|---|---|---|
+| Step 1 – Applicant | `[[Name]] [[Email]] ##status:draft##` | A new application is a draft from its first save |
+| Step 2 – Details | `[[Project]] [[Budget]]` | No status tag: the status stays as it is |
+| Step 3 – Summary | `[[Project]] [[Budget]] ##status##` | The applicant submits with the switch |
+| Review | `[[Name]] [[Project]] ##status##` | Shows "Final submission" |
+
+> **Warning**  
+> Without a status tag in the first form, a new entry has no status ("Not set") until it is saved in a form with a status tag. Others can see such an entry, unlike a draft. Put `##status:draft##` into the first form whenever entries should stay private until they are handed in.
+
+---
+
 ### Number (`number`)
 
 Controls decimal precision in views, and optionally turns the entry-form input into a slider.
@@ -390,7 +429,6 @@ The following field types support the Field Formats API but do not expose additi
 - **Entry Group** (`entrygroup`)
 - **Field Group** (`fieldgroup`)
 - **Identifier** (`identifier`)
-- **Status** (`status`)
 - **Tag** (`tag`)
 
 ---

@@ -219,6 +219,9 @@ final class field_formats_test extends advanced_testcase {
         // offered as a format type too.
         $this->assertArrayHasKey('tag', $types);
 
+        // Status has the "Display in forms" option (##status:draft##, ##status:final##, #344).
+        $this->assertArrayHasKey('status', $types);
+
         // Assert empty fields are not present.
         $this->assertArrayNotHasKey('approve', $types);
         $this->assertArrayNotHasKey('text', $types);
@@ -228,7 +231,6 @@ final class field_formats_test extends advanced_testcase {
         $this->assertArrayNotHasKey('entrygroup', $types);
         $this->assertArrayNotHasKey('entryteammemberprofilefield', $types);
         $this->assertArrayNotHasKey('identifier', $types);
-        $this->assertArrayNotHasKey('status', $types);
     }
 
     /**

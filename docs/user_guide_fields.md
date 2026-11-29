@@ -66,7 +66,7 @@ For most first deployments, begin with:
 | **User custom info** | Profile-linked data | Department/program info |
 | **Datalynx Approve Field** | Approval workflow marker | Teacher approval status |
 | **Datalynx Rating Field** | Scoring/review | Quality rating |
-| **Datalynx Status Field** | Workflow stage display | Draft / Approved |
+| **Datalynx Status Field** | Submission status of an entry: draft or final submission; drafts are visible to their author only (see [Field Formats](user_guide_field_formats.md), *Status*) | Application handed in |
 | **Location** | A single place, with distance filtering — see [Location Field](user_guide_location_field.md) | Venue address |
 | **Itinerary** | A journey of several stops, with route matching — see [Itinerary Field](user_guide_itinerary_field.md) | Carpool route |
 
@@ -117,7 +117,7 @@ Track booking requests, approvals, and communication.
 1. Add **Text** field: “Booking title”.
 2. Add **Time** field: “Requested date”.
 3. Add **Team member select** field: “Responsible staff”.
-4. Add **Datalynx Status Field**: “Workflow status”.
+4. Use the built-in status for the submission (no field to add): `##status:draft##` in the request form keeps a request private until it is handed in, `##status##` in the last form lets the user submit it. For workflow stages such as "approved", add a **Radio button** field: “Workflow status”.
 5. Add **Datalynx Comment Field**: “Internal comments”.
 6. Add **File** field: “Supporting document”.
 

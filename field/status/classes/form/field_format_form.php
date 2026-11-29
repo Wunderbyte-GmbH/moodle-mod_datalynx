@@ -28,6 +28,14 @@ class field_format_form extends \mod_datalynx\form\field_format_base_form {
      * Define the specific elements for the status format.
      */
     protected function format_definition(): void {
-        // Default implementation has no extra elements.
+        $mform = &$this->_form;
+        $mform->addElement(
+            'select',
+            'display',
+            get_string('fieldformatdisplay', 'datalynxfield_status'),
+            \datalynxfield_status\field_format::display_options()
+        );
+        $mform->addHelpButton('display', 'fieldformatdisplay', 'datalynxfield_status');
+        $mform->setDefault('display', \datalynxfield_status\field_format::DISPLAY_SWITCH);
     }
 }
