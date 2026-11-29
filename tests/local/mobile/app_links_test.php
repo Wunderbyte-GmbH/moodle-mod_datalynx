@@ -73,7 +73,9 @@ final class app_links_test extends advanced_testcase {
                 . '</div></div>',
         ]);
         $step1id = $this->add_mobile_view($dlx, 'grid', self::STEP1, '[[Bemerkungen]] ##submit##');
-        $searchid = $this->add_mobile_view($dlx, 'grid', 'Fahrt suchen', '<p>[[Bemerkungen]]</p>');
+        $searchid = $this->add_mobile_view($dlx, 'grid', 'Fahrt suchen', '<p>[[Bemerkungen]]</p>', [
+            'section' => '##viewlink:Mitfahrbörse;← Zurück zur Übersicht;;btn btn-link ps-0## ##entries##',
+        ]);
         $mineid = $this->add_mobile_view($dlx, 'grid', 'Meine Fahrten', '<p>[[Bemerkungen]]</p>');
         $dlx = $this->set_mobile_default_view($dlx, $portalid);
 
@@ -98,6 +100,12 @@ final class app_links_test extends advanced_testcase {
         foreach ($links as $link) {
             $this->assertStringNotContainsString('sesskey', $link['url']);
         }
+
+        // A page opened by a link is titled with what was tapped; the start page with its own name.
+        $this->assertSame(['Fahrt eintragen', 'Fahrt suchen', 'Meine Fahrten'], array_column($links, 'title'));
+        $search = (new entries_payload_builder($dlx))->build(['viewid' => $searchid]);
+        $back = array_values(array_filter(array_column($search['section'], 'link')))[0];
+        $this->assertSame([$portalid, '← Zurück zur Übersicht', 'Mitfahrbörse'], [$back['viewid'], $back['label'], $back['title']]);
 
         // Each link sits after the card text it belongs to.
         $order = array_map(fn(array $part): string => isset($part['link']) ? 'link' : 'html', $payload['section']);

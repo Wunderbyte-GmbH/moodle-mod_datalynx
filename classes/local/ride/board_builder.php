@@ -1209,12 +1209,11 @@ class board_builder {
                 'type' => 'grid',
                 'data' => [
                     'perpage' => 20,
-                    'esection' => $list('Meine Fahrten', '<div class="mb-3">##viewsesslink:' . self::VIEWS['step1']
-                        . ';Neue Fahrt eintragen;new=1;btn btn-primary##'
-                        . ($this->is_billing() ? ' ##viewlink:' . self::VIEWS['manage']
-                            . ';Meine Fahrten verwalten;;btn btn-outline-primary##'
-                            . ' ##viewlink:' . self::VIEWS['billing'] . ';Fahrt abrechnen;;btn btn-outline-primary##' : '')
-                        . '</div>##entries##'),
+                    // New rides are entered from the start page only.
+                    'esection' => $list('Meine Fahrten', ($this->is_billing() ? '<div class="mb-3">##viewlink:'
+                            . self::VIEWS['manage'] . ';Meine Fahrten verwalten;;btn btn-outline-primary##'
+                            . ' ##viewlink:' . self::VIEWS['billing'] . ';Fahrt abrechnen;;btn btn-outline-primary##</div>' : '')
+                        . '##entries##'),
                     'eparam2' => $this->ridecard(),
                 ],
                 'filter' => 'own',

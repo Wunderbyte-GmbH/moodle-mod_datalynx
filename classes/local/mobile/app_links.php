@@ -236,12 +236,13 @@ final class app_links {
         $url->remove_params('sesskey');
 
         $label = self::label_text((string) $link['label']);
+        $name = $record ? format_string($record->name, true, ['context' => $this->dlx->context]) : '';
         $projected = [
             'label' => $label,
             // The title of the page the link opens: what the user tapped. A chain of steps keeps it,
-            // where the name of the first step's view would stay on every step.
-            'title' => $label !== '' ? $label
-                : ($record ? format_string($record->name, true, ['context' => $this->dlx->context]) : ''),
+            // where the name of the first step's view would stay on every step. The start page is
+            // titled with its own name, not with "Back to the overview".
+            'title' => ($label === '' || ($record && (int) $record->id === (int) $this->dlx->data->defaultview)) ? $name : $label,
             'method' => '',
             'viewid' => (int) $link['viewid'],
             'entryid' => 0,
