@@ -208,7 +208,7 @@ $card = function (
         . '</div></div>';
 };
 
-// The offer pathway. The ride type stays on step 1, preselected on "Fahrt anbieten": it is what
+// The offer pathway. The ride type stays on step 1, preselected on "Fahrtangebot": it is what
 // marks the entry as an offer, and it is the one thing the request pathway deliberately omits.
 // The conditional behaviors (angebot, angebotpflicht) are kept: they cost nothing, and they still
 // do their job should somebody switch the radio button inside the wizard.
@@ -219,7 +219,7 @@ $steptemplates = [
         'Route',
         $stepper(1),
         'Tragen Sie Start, Zwischenstopps und Ziel Ihrer Fahrt ein. Der Fahrttyp steht bereits auf '
-            . '„Fahrt anbieten" – wer mitfahren möchte, legt stattdessen ein Mitfahrgesuch an.',
+            . '„Fahrtangebot" – wer mitfahren möchte, legt stattdessen ein Mitfahrgesuch an.',
         $tag('Fahrttyp', 'pflicht', 'l_fahrttyp') . $tag('Route', 'pflicht', 'l_route')
             . '[[Umweg:slider||l_umweg]]' . $tag('Fahrtmuster', 'pflicht', 'l_fahrtmuster'),
         'Weiter_zum_Termin'
@@ -481,19 +481,19 @@ if (!$matchrules) {
 $stamprulename = 'Mitfahrgesuch: Fahrttyp setzen';
 $requestposition = 0;
 foreach (explode("\n", (string) $DB->get_field('datalynx_fields', 'param1', ['id' => $fieldids['Fahrttyp']])) as $i => $label) {
-    if (trim($label) === 'Mitfahrt suchen') {
+    if (trim($label) === 'Mitfahranfrage') {
         $requestposition = $i + 1;
     }
 }
 if (!$requestposition) {
-    cli_error('The Fahrttyp field has no "Mitfahrt suchen" option.');
+    cli_error('The Fahrttyp field has no "Mitfahranfrage" option.');
 }
 
 $stamprule = (object) [
     'dataid' => $dataid,
     'type' => 'updatefield',
     'name' => $stamprulename,
-    'description' => 'Setzt den Fahrttyp auf „Mitfahrt suchen", wenn ein Eintrag ohne Fahrttyp angelegt wird.',
+    'description' => 'Setzt den Fahrttyp auf „Mitfahranfrage", wenn ein Eintrag ohne Fahrttyp angelegt wird.',
     'enabled' => 1,
     'param1' => json_encode(['entry_created']),
     'param2' => $fieldids['Fahrttyp'],

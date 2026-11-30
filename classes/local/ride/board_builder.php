@@ -50,10 +50,10 @@ class board_builder {
     const VARIANT_BILLING = 'fahrtenschein';
 
     /** @var string Label of the offer option of the ride type. */
-    const OFFER = 'Fahrt anbieten';
+    const OFFER = 'Fahrtangebot';
 
     /** @var string Label of the request option of the ride type. */
-    const REQUEST = 'Mitfahrt suchen';
+    const REQUEST = 'Mitfahranfrage';
 
     /** @var string[] View names the templates link to. */
     const VIEWS = [
@@ -1192,7 +1192,7 @@ class board_builder {
                 'data' => [
                     'perpage' => 20,
                     // The view forces the offers filter; the search only narrows it, and "Fahrttyp" is
-                    // fixed to "Fahrt anbieten" in it (mod_datalynx#345).
+                    // fixed to "Fahrtangebot" in it (mod_datalynx#345).
                     'esection' => $list('Fahrt suchen', '<p class="text-muted">Tragen Sie ein, wo Sie losfahren und wo Sie '
                         . 'hinwollen. Gefunden werden auch Fahrten, bei denen Sie nur ein Stück mitfahren.</p>'
                         . '##customfilter:Fahrt suchen##<div class="mt-3">##entries##</div>'

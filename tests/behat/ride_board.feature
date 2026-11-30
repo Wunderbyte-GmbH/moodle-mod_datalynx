@@ -95,7 +95,7 @@ Feature: Ride sharing board with Fahrtenschein
     Then I should see "Karlsplatz, 1010 Wien"
     And I should not see "Hauptplatz, 4020 Linz"
     And I click on "Search" "link" in the ".datalynx-customfilter" "css_element"
-    And I should see "Fahrt anbieten" in the ".datalynx-customfilter-fixed" "css_element"
+    And I should see "Fahrtangebot" in the ".datalynx-customfilter-fixed" "css_element"
     And I press "Search"
     And I should see "Karlsplatz, 1010 Wien"
     And I should not see "Hauptplatz, 4020 Linz"
