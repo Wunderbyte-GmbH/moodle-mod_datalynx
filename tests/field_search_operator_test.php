@@ -88,13 +88,14 @@ final class field_search_operator_test extends advanced_testcase {
     public function test_allowed_operator_is_used(string $operator): void {
         $field = $this->create_text_field();
 
-        [$sql, $params] = $field->get_search_sql(['', $operator, '42']);
+        // A value that no table alias or parameter name can contain (they carry the field id).
+        [$sql, $params] = $field->get_search_sql(['', $operator, 'needle']);
 
         $this->assertNotSame('', $sql, "operator $operator should produce SQL");
         $this->assertStringContainsString(" $operator :", $sql);
         // The value is bound, never concatenated into the SQL text.
-        $this->assertStringNotContainsString('42', $sql);
-        $this->assertContains('42', array_values($params));
+        $this->assertStringNotContainsString('needle', $sql);
+        $this->assertContains('needle', array_values($params));
     }
 
     /**
