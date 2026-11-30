@@ -116,7 +116,30 @@
     <!-- The form of the custom filter. It only narrows what the page lists; what the page already chooses is
          fixed (mod_datalynx#345). It is shown where the view template places ##customfilter:…## (see the
          section below), else above the entries. -->
+    <!-- A date of the custom filter: a row that reads "Choose a date" or the chosen day and opens the calendar sheet,
+         as in the entry form; the hidden input carries the date. -->
+    <ng-template #dlxcfdate let-c="c" let-key="key" let-label="label" let-formname="formname">
+        <ion-item button [detail]="false" (click)="c.pickkey = key; c.picking = true">
+            <ion-icon name="fas-calendar-days" slot="start" color="primary" aria-hidden="true"></ion-icon>
+            <ion-label class="ion-text-wrap">
+                <p class="mod-datalynx-mobile-label">{{ label }}</p>
+                <ng-container *ngIf="c[key]">
+                    <h3>{{ dlxDate(c[key], CONTENT_OTHERDATA.state.lang) }}</h3>
+                </ng-container>
+                <ng-container *ngIf="!c[key]">
+                    <h3 class="mod-datalynx-mobile-placeholder">{{ 'plugin.mod_datalynx.mobilechoosedate' | translate }}</h3>
+                </ng-container>
+            </ion-label>
+            <ion-button *ngIf="c[key]" slot="end" fill="clear" color="medium" type="button"
+                    [attr.aria-label]="'core.remove' | translate" (click)="$event.stopPropagation(); c[key] = ''">
+                <ion-icon name="fas-xmark" aria-hidden="true"></ion-icon>
+            </ion-button>
+        </ion-item>
+        <ion-input class="ion-hide" [name]="formname" [value]="c[key]"></ion-input>
+    </ng-template>
     <ng-template #dlxcustomfilter>
+        <!-- Laid out like the entry form: inputs are outlined boxes with their label on the frame, choices say
+             "Choose..." while empty, a field of several inputs has a heading. -->
         <form name="dlxcustomfilter" class="mod-datalynx-mobile-customfilter">
             <ion-list>
                 <ng-container *ngFor="let c of CONTENT_OTHERDATA.state.customfilter.controls">
@@ -130,36 +153,48 @@
                         </ion-label>
                     </ion-item>
                     <ng-container *ngIf="!c.locked">
-                        <ion-item *ngIf="c.control === 'text'">
-                            <ion-input [label]="c.name" labelPlacement="stacked" [name]="'cf_' + c.key" [value]="c.value"></ion-input>
-                        </ion-item>
-                        <ng-container *ngIf="c.control === 'range' || c.control === 'daterange'">
-                            <ion-item>
-                                <ion-input [label]="c.name + ': ' + ('plugin.mod_datalynx.customfilterfrom' | translate)" labelPlacement="stacked"
-                                        [type]="c.control === 'daterange' ? 'date' : 'text'" [attr.inputmode]="c.control === 'range' ? 'decimal' : null"
-                                        [name]="'cf_' + c.key + '_from'" [value]="c.from"></ion-input>
-                            </ion-item>
-                            <ion-item>
-                                <ion-input [label]="c.name + ': ' + ('plugin.mod_datalynx.customfilterto' | translate)" labelPlacement="stacked"
-                                        [type]="c.control === 'daterange' ? 'date' : 'text'" [attr.inputmode]="c.control === 'range' ? 'decimal' : null"
-                                        [name]="'cf_' + c.key + '_to'" [value]="c.to"></ion-input>
+                        <div *ngIf="c.control === 'text'" class="mod-datalynx-mobile-field">
+                            <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" [label]="c.name"
+                                    [name]="'cf_' + c.key" [value]="c.value"></ion-input>
+                        </div>
+                        <ng-container *ngIf="c.control === 'range' || c.control === 'daterange' || c.control === 'route'
+                                || c.control === 'schedule'">
+                            <ion-item lines="none" class="ion-text-wrap mod-datalynx-mobile-group">
+                                <ion-label><h2>{{ c.name }}</h2></ion-label>
                             </ion-item>
                         </ng-container>
+                        <ng-container *ngIf="c.control === 'range'">
+                            <div *ngFor="let end of ['from', 'to']" class="mod-datalynx-mobile-field">
+                                <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" inputmode="decimal"
+                                        [label]="(end === 'from' ? 'plugin.mod_datalynx.customfilterfrom' : 'plugin.mod_datalynx.customfilterto') | translate"
+                                        [name]="'cf_' + c.key + '_' + end" [value]="c[end]"></ion-input>
+                            </div>
+                        </ng-container>
+                        <ng-container *ngIf="c.control === 'daterange'">
+                            <ng-container *ngTemplateOutlet="dlxcfdate; context: {c: c, key: 'from', formname: 'cf_' + c.key + '_from',
+                                    label: 'plugin.mod_datalynx.customfilterfrom' | translate}"></ng-container>
+                            <ng-container *ngTemplateOutlet="dlxcfdate; context: {c: c, key: 'to', formname: 'cf_' + c.key + '_to',
+                                    label: 'plugin.mod_datalynx.customfilterto' | translate}"></ng-container>
+                        </ng-container>
                         <ion-item *ngIf="c.control === 'select' || c.control === 'multiselect'">
-                            <ion-select [label]="c.name" labelPlacement="stacked" [multiple]="true" [name]="'cf_' + c.key" [value]="c.selected"
-                                    interface="alert">
+                            <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert" [multiple]="true"
+                                    [placeholder]="'core.choosedots' | translate" [name]="'cf_' + c.key" [value]="c.selected">
+                                <div slot="label" class="mod-datalynx-mobile-label">{{ c.name }}</div>
                                 <ion-select-option *ngFor="let o of c.options" [value]="o.value">{{ o.label }}</ion-select-option>
                             </ion-select>
                         </ion-item>
                         <ion-item *ngIf="c.control === 'multiselect'">
-                            <ion-select [label]="c.name" labelPlacement="stacked" [name]="'cf_' + c.key + '_mode'" [value]="c.mode"
-                                    interface="popover">
+                            <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="popover"
+                                    [name]="'cf_' + c.key + '_mode'" [value]="c.mode">
+                                <div slot="label" class="mod-datalynx-mobile-label">{{ c.name }}</div>
                                 <ion-select-option value="any">{{ 'plugin.mod_datalynx.customfilterany' | translate }}</ion-select-option>
                                 <ion-select-option value="all">{{ 'plugin.mod_datalynx.customfilterall' | translate }}</ion-select-option>
                             </ion-select>
                         </ion-item>
                         <ion-item *ngIf="c.control === 'approve' || c.control === 'status'">
-                            <ion-select [label]="c.name" labelPlacement="stacked" [name]="'cf_' + c.key" [value]="c.value" interface="popover">
+                            <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert"
+                                    [placeholder]="'core.choosedots' | translate" [name]="'cf_' + c.key" [value]="c.value">
+                                <div slot="label" class="mod-datalynx-mobile-label">{{ c.name }}</div>
                                 <ion-select-option value="">{{ 'core.choosedots' | translate }}</ion-select-option>
                                 <ion-select-option *ngFor="let o of c.options" [value]="o.value">{{ o.label }}</ion-select-option>
                             </ion-select>
@@ -167,11 +202,13 @@
                         <ng-container *ngIf="c.control === 'route'">
                             <!-- Each end suggests addresses while typing; a picked one sends its coordinates along. -->
                             <ng-container *ngFor="let end of ['from', 'to']">
-                                <ion-item>
-                                    <ion-input [label]="c.name + ': ' + (end === 'from' ? c.fromname : c.toname)" labelPlacement="stacked"
-                                            [name]="'cf_' + c.key + '_' + end" [value]="c.stops[end].address" autocomplete="off"
+                                <div class="mod-datalynx-mobile-field">
+                                    <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" autocomplete="off"
+                                            [label]="end === 'from' ? c.fromname : c.toname"
+                                            [placeholder]="'plugin.mod_datalynx.mobiletypetosearch' | translate"
+                                            [name]="'cf_' + c.key + '_' + end" [value]="c.stops[end].address"
                                             (ionInput)="dlxSuggest(c, c.stops[end], $event.detail.value)"></ion-input>
-                                </ion-item>
+                                </div>
                                 <ion-item *ngFor="let p of c.stops[end].suggestions" button [detail]="false" class="mod-datalynx-mobile-suggestion"
                                         (click)="dlxPick(c.stops[end], p)">
                                     <ion-icon name="fas-location-dot" slot="start" aria-hidden="true"></ion-icon>
@@ -187,51 +224,71 @@
                                 </ng-container>
                             </ng-container>
                             <ion-item>
-                                <ion-select [label]="c.radiusname" labelPlacement="stacked" [name]="'cf_' + c.key + '_radius'" [value]="c.radius"
-                                        interface="popover">
+                                <ion-icon name="fas-location-crosshairs" slot="start" color="primary" aria-hidden="true"></ion-icon>
+                                <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert"
+                                        [name]="'cf_' + c.key + '_radius'" [value]="c.radius">
+                                    <div slot="label" class="mod-datalynx-mobile-label">{{ c.radiusname }}</div>
                                     <ion-select-option *ngFor="let o of c.radiusoptions" [value]="o.value">{{ o.label }}</ion-select-option>
                                 </ion-select>
                             </ion-item>
                             <ng-container *ngFor="let note of c.notes"><p class="ion-padding-horizontal mod-datalynx-mobile-notfound">{{ note }}</p></ng-container>
                         </ng-container>
                         <ng-container *ngIf="c.control === 'schedule'">
+                            <ng-container *ngTemplateOutlet="dlxcfdate; context: {c: c, key: 'date', formname: 'cf_' + c.key + '_date',
+                                    label: c.datename}"></ng-container>
                             <ion-item>
-                                <ion-input [label]="c.name + ': ' + c.datename" labelPlacement="stacked" type="date"
-                                        [name]="'cf_' + c.key + '_date'" [value]="c.date"></ion-input>
-                            </ion-item>
-                            <ion-item>
-                                <ion-select [label]="c.minutename" labelPlacement="stacked" [name]="'cf_' + c.key + '_minute'" [value]="c.minute"
-                                        interface="popover">
+                                <ion-icon name="fas-clock" slot="start" color="primary" aria-hidden="true"></ion-icon>
+                                <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert"
+                                        [name]="'cf_' + c.key + '_minute'" [value]="c.minute">
+                                    <div slot="label" class="mod-datalynx-mobile-label">{{ c.minutename }}</div>
                                     <ion-select-option *ngFor="let o of c.minuteoptions" [value]="o.value">{{ o.label }}</ion-select-option>
                                 </ion-select>
                             </ion-item>
                             <ion-item>
-                                <ion-select [label]="c.tolerancename" labelPlacement="stacked" [name]="'cf_' + c.key + '_tolerance'"
-                                        [value]="c.tolerance" interface="popover">
+                                <ion-icon name="fas-arrows-left-right" slot="start" color="primary" aria-hidden="true"></ion-icon>
+                                <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert"
+                                        [name]="'cf_' + c.key + '_tolerance'" [value]="c.tolerance">
+                                    <div slot="label" class="mod-datalynx-mobile-label">{{ c.tolerancename }}</div>
                                     <ion-select-option *ngFor="let o of c.toleranceoptions" [value]="o.value">{{ o.label }}</ion-select-option>
                                 </ion-select>
                             </ion-item>
                         </ng-container>
                         <ion-item *ngIf="c.control === 'presence'">
-                            <ion-select [label]="c.name" labelPlacement="stacked" [name]="'cf_' + c.key" [value]="c.value" interface="popover">
+                            <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert"
+                                    [placeholder]="'core.choosedots' | translate" [name]="'cf_' + c.key" [value]="c.value">
+                                <div slot="label" class="mod-datalynx-mobile-label">{{ c.name }}</div>
                                 <ion-select-option value="">{{ 'core.choosedots' | translate }}</ion-select-option>
                                 <ion-select-option value="exists">{{ 'plugin.mod_datalynx.fileexist' | translate }}</ion-select-option>
                                 <ion-select-option value="missing">{{ 'plugin.mod_datalynx.filemissing' | translate }}</ion-select-option>
                             </ion-select>
                         </ion-item>
+                        <!-- The calendar of the date rows of this control, as a sheet from the bottom. -->
+                        <ion-modal *ngIf="c.control === 'daterange' || c.control === 'schedule'" class="mod-datalynx-mobile-datemodal"
+                                [isOpen]="c.picking" (didDismiss)="c.picking = false" [initialBreakpoint]="1" [breakpoints]="[0, 1]">
+                            <ng-template>
+                                <ion-datetime presentation="date" [value]="c[c.pickkey] || undefined"
+                                        [firstDayOfWeek]="1" [locale]="CONTENT_OTHERDATA.state.lang" [showDefaultButtons]="true"
+                                        [doneText]="'core.ok' | translate" [cancelText]="'core.cancel' | translate"
+                                        (ionChange)="dlxSetDate({show: c}, c.pickkey, $event.detail.value)"></ion-datetime>
+                            </ng-template>
+                        </ion-modal>
                     </ng-container>
                 </ng-container>
                 <ng-container *ngIf="CONTENT_OTHERDATA.state.customfilter.sortfields.length">
                     <ion-item>
-                        <ion-select [label]="'plugin.mod_datalynx.mobilesortby' | translate" labelPlacement="stacked" name="cf_sort"
-                                [value]="CONTENT_OTHERDATA.state.customfilter.sort" interface="popover">
+                        <ion-icon name="fas-arrow-down-wide-short" slot="start" color="primary" aria-hidden="true"></ion-icon>
+                        <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="alert"
+                                [placeholder]="'core.choosedots' | translate" name="cf_sort" [value]="CONTENT_OTHERDATA.state.customfilter.sort">
+                            <div slot="label" class="mod-datalynx-mobile-label">{{ 'plugin.mod_datalynx.mobilesortby' | translate }}</div>
                             <ion-select-option value="">{{ 'core.choosedots' | translate }}</ion-select-option>
                             <ion-select-option *ngFor="let o of CONTENT_OTHERDATA.state.customfilter.sortfields" [value]="o.value">{{ o.label }}</ion-select-option>
                         </ion-select>
                     </ion-item>
                     <ion-item>
-                        <ion-select [label]="'plugin.mod_datalynx.mobilesortdirection' | translate" labelPlacement="stacked" name="cf_sortdir"
-                                [value]="CONTENT_OTHERDATA.state.customfilter.sortdir" interface="popover">
+                        <ion-icon name="fas-arrow-up-wide-short" slot="start" color="primary" aria-hidden="true"></ion-icon>
+                        <ion-select class="mod-datalynx-mobile-control" labelPlacement="stacked" interface="popover"
+                                name="cf_sortdir" [value]="CONTENT_OTHERDATA.state.customfilter.sortdir">
+                            <div slot="label" class="mod-datalynx-mobile-label">{{ 'plugin.mod_datalynx.mobilesortdirection' | translate }}</div>
                             <ion-select-option value="0">{{ 'plugin.mod_datalynx.mobilesortascending' | translate }}</ion-select-option>
                             <ion-select-option value="1">{{ 'plugin.mod_datalynx.mobilesortdescending' | translate }}</ion-select-option>
                         </ion-select>

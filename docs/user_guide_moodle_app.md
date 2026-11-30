@@ -183,6 +183,10 @@ Add the tag `##customfilter:NAME##` to a view, and that custom filter is offered
 1. The app shows the form where the tag is in the view template, open from the start: the
    filter's fields, sort field and sort direction. (With the tag only in the entry template, the
    form is above the entries.)
+   It is laid out like the entry form: text inputs are outlined boxes with their label on the
+   frame, choices read **Choose...** while empty, dates are rows reading **Choose a date** that
+   open a calendar, and a field of several inputs (route, schedule, number or date range) has a
+   heading.
 2. A field whose value the view's filter already chooses is shown as fixed text with a lock.
 3. **Apply** filters the list, **Clear** empties the form.
 4. With several custom filters on one page, a button opens each of the others.

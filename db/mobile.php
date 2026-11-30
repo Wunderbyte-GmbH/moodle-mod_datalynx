@@ -42,7 +42,7 @@ $addons = [
                 'init' => 'mobile_init',
                 'styles' => [
                     'url' => $CFG->wwwroot . '/mod/datalynx/mobileapp/styles.css',
-                    'version' => 9,
+                    'version' => 10,
                 ],
             ],
         ],
