@@ -1,6 +1,13 @@
 mod_datalynx changes
 ====================
 
+2026-11-30
+----------
+
+- Fieldgroups: the button that adds a row now reads "Add row" ("Zeile
+  hinzufügen") instead of "Add <field name>", so it fits every fieldgroup.
+  A text set in "Text of the add button" still takes precedence.
+
 2026-11-29
 ----------
 

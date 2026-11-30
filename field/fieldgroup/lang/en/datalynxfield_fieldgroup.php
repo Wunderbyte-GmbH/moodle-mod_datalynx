@@ -24,7 +24,8 @@
  */
 
 $string['addbuttontext'] = 'Text of the add button';
-$string['addbuttontext_help'] = 'Text of the button that adds a row in the entry form, for example "Add receipt". Leave empty to use "Add" followed by the field name.';
+$string['addbuttontext_help'] = 'Text of the button that adds a row in the entry form, for example "Add receipt". Leave empty to use "Add row".';
+$string['addrow'] = 'Add row';
 $string['fieldformataggavg'] = 'Average';
 $string['fieldformataggcount'] = 'Count';
 $string['fieldformataggmax'] = 'Maximum';

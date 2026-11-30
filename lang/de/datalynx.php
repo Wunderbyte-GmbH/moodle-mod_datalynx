@@ -26,7 +26,6 @@ $string['action'] = 'Aktion';
 $string['actionnotallowed'] = 'Sie dürfen diese Aktion in dieser Ansicht nicht ausführen.';
 $string['actions'] = 'Aktionen nach Hinzufügen eines Eintrags';
 $string['activate'] = 'Aktivieren';
-$string['addline'] = 'Füge {$a} hinzu';
 $string['addoptions'] = 'Optionen hinzufügen';
 $string['admin'] = 'Administrator';
 $string['admissibleroles'] = 'Zugelassene Rollen';

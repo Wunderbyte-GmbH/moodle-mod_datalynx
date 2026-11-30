@@ -24,7 +24,8 @@
  */
 
 $string['addbuttontext'] = 'Text der Hinzufügen-Schaltfläche';
-$string['addbuttontext_help'] = 'Text der Schaltfläche, mit der im Eintragsformular eine Zeile hinzugefügt wird, zum Beispiel "Beleg hinzufügen". Leer lassen, um "Füge <Feldname> hinzu" zu verwenden.';
+$string['addbuttontext_help'] = 'Text der Schaltfläche, mit der im Eintragsformular eine Zeile hinzugefügt wird, zum Beispiel "Beleg hinzufügen". Leer lassen, um "Zeile hinzufügen" zu verwenden.';
+$string['addrow'] = 'Zeile hinzufügen';
 $string['fieldformataggavg'] = 'Durchschnitt';
 $string['fieldformataggcount'] = 'Anzahl';
 $string['fieldformataggmax'] = 'Maximum';

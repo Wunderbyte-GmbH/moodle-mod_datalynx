@@ -27,7 +27,6 @@ $string['action'] = 'Action';
 $string['actionnotallowed'] = 'You are not allowed to perform this action in this view.';
 $string['actions'] = 'Entry actions';
 $string['activate'] = 'activate';
-$string['addline'] = 'Add {$a}';
 $string['addoptions'] = 'Add options';
 $string['admin'] = 'Administrator';
 $string['admissibleroles'] = 'Admissible roles';

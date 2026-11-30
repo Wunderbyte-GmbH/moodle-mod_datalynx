@@ -457,14 +457,14 @@ class renderer extends datalynxfield_renderer {
     }
 
     /**
-     * Text of the button that adds a row: the configured text, else "Add <field name>".
+     * Text of the button that adds a row: the configured text, else "Add row".
      *
      * @return string
      */
     protected function add_button_text(): string {
         $text = trim((string) ($this->field->field->param5 ?? ''));
         if ($text === '') {
-            return get_string('addline', 'datalynx', $this->field->field->name);
+            return get_string('addrow', 'datalynxfield_fieldgroup');
         }
         return format_string($text, true, ['context' => $this->field->dlx->context]);
     }

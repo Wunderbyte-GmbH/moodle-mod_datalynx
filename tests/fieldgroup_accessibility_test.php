@@ -110,7 +110,8 @@ final class fieldgroup_accessibility_test extends advanced_testcase {
         $this->assertStringContainsString('id="id_addline_' . $id1 . '"', $html1);
         $this->assertStringContainsString('id="id_addline_' . $id2 . '"', $html2);
         $this->assertStringNotContainsString('id="id_addline"', $html1 . $html2);
-        $this->assertStringContainsString('>' . get_string('addline', 'datalynx', 'Kosten') . '</button>', $html1);
+        $this->assertStringContainsString('>' . get_string('addrow', 'datalynxfield_fieldgroup') . '</button>', $html1);
+        $this->assertStringNotContainsString('Kosten</button>', $html1);
         $this->assertStringContainsString('>Add receipt</button>', $html2);
     }
 
