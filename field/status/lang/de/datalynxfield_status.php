@@ -35,5 +35,14 @@ Eine finale Abgabe wird durch ein Formular nie wieder zum Entwurf. Außerhalb vo
 $string['fieldformatdisplaydraft'] = 'Versteckt: als Entwurf speichern';
 $string['fieldformatdisplayfinal'] = 'Versteckt: als finale Abgabe speichern';
 $string['fieldformatdisplayswitch'] = 'Schalter (Entwurf / finale Abgabe)';
+$string['fieldformatrequirechecked'] = 'Für die endgültige Abgabe benötigte Checkboxen';
+$string['fieldformatrequirechecked_help'] = 'Der Eintrag kann mit diesem Format nur endgültig abgegeben werden, wenn diese Checkbox-Felder angehakt und gespeichert sind. Speichern als Entwurf ist immer möglich.
+
+Gedacht für Checkboxen in **anderen Views**, z. B. eine verpflichtende Bestätigung in einem früheren Schritt eines mehrstufigen Formulars: Der Schritt lässt sich nur mit allen Pflichtfeldern speichern, ein gespeicherter Haken zeigt also, dass der Schritt abgeschlossen wurde. Es zählt nur der gespeicherte Wert; ein mit der Abgabe gesendeter Haken zählt nicht. Eine Checkbox in derselben View wie der Status wird einfach über ein Verhalten verpflichtend gemacht.
+
+Die eingebauten Tags ##status##, ##status:draft## und ##status:final## prüfen nichts; legen Sie ein Status-Format an, z. B. *abgabe*, und verwenden Sie ##status:abgabe##.';
+$string['fieldformatrequiremessage'] = 'Meldung, wenn eine Checkbox nicht angehakt ist';
+$string['fieldformatrequiremessage_help'] = 'Wird beim Status angezeigt, wenn die endgültige Abgabe abgelehnt wird, z. B. „Bitte speichern Sie zuerst Schritt 3 vollständig.“ Multilang-Tags funktionieren. Leer lassen für eine Standardmeldung, die die nicht angehakten Checkboxen nennt.';
+$string['finalsubmissionblocked'] = 'Die endgültige Abgabe ist noch nicht möglich. Nicht bestätigt: {$a}';
 $string['pluginname'] = 'Datalynx Status-Feld';
 $string['privacy:metadata'] = 'Das Statusfeld speichert selbst keine Daten. Der Status ist Teil des Eintrags, den mod_datalynx exportiert und löscht.';

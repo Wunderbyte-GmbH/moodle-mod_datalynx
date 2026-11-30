@@ -111,6 +111,9 @@ A form without a status tag leaves the status as it is. So a new entry saved onl
 > **Pro-Tip**  
 > Reviewers and coordinators usually should see only what has been handed in. Do not give them `mod/datalynx:viewdrafts`; put `##status:draft##` into the first form instead, then their views list final submissions only.
 
+> **Pro-Tip**  
+> In a form with several steps, the last step can be opened in edit mode directly and submitted without the earlier steps. Put a required checkbox into the earlier step and use a status format that requires it before the final submission (see *Requiring a completed step before the final submission* in the field formats guide).
+
 ### Locking entries at final submission
 
 When an entry reaches the **Final submission** status, it is locked so authors can no longer change it. This protects handed-in work from further edits.

@@ -33,5 +33,14 @@ A final submission is never turned back into a draft by a form. Outside forms, t
 $string['fieldformatdisplaydraft'] = 'Hidden: save as draft';
 $string['fieldformatdisplayfinal'] = 'Hidden: save as final submission';
 $string['fieldformatdisplayswitch'] = 'Switch (draft / final submission)';
+$string['fieldformatrequirechecked'] = 'Checkboxes required for the final submission';
+$string['fieldformatrequirechecked_help'] = 'The entry can only be submitted finally with this format when these checkbox fields are checked and saved. Saving as draft is always possible.
+
+Use it for checkboxes in **other views**, e.g. a required confirmation in an earlier step of a multi-step form: the step can only be saved with all its required fields, so a saved tick shows that the step was completed. Only the stored value counts; a tick sent with the final submission does not. A checkbox in the same view as the status is simply made required with a behavior.
+
+The built-in tags ##status##, ##status:draft## and ##status:final## check nothing; create a status format, e.g. *submission*, and use ##status:submission##.';
+$string['fieldformatrequiremessage'] = 'Message when a checkbox is not checked';
+$string['fieldformatrequiremessage_help'] = 'Shown at the status when the final submission is refused, e.g. "Please save step 3 completely first." Multilang tags work. Leave empty for a standard message that names the unchecked checkboxes.';
+$string['finalsubmissionblocked'] = 'The final submission is not possible yet. Not confirmed: {$a}';
 $string['pluginname'] = 'Datalynx Status Field';
 $string['privacy:metadata'] = 'The status field stores no data of its own. The status is part of the entry, which mod_datalynx exports and deletes.';

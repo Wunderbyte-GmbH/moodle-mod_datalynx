@@ -20,7 +20,8 @@ namespace datalynxfield_status;
  * Field format implementation for status fields.
  *
  * A status format decides how ##status:<format>## works in a form: as the draft/final switch, or as
- * a hidden element that saves the entry as draft or as final submission.
+ * a hidden element that saves the entry as draft or as final submission. A format that can submit
+ * finally may require checkboxes, saved in other views, to be checked before the final submission.
  *
  * @package    datalynxfield_status
  * @copyright  2026 David Bogner
@@ -55,9 +56,56 @@ class field_format extends \mod_datalynx\local\field_format\base {
      * @param \MoodleQuickForm $mform
      */
     public function config_form(\MoodleQuickForm &$mform): void {
-        $mform->addElement('select', 'display', get_string('fieldformatdisplay', 'datalynxfield_status'), self::display_options());
-        $mform->addHelpButton('display', 'fieldformatdisplay', 'datalynxfield_status');
+        self::define_elements($mform, (int) ($this->record->dataid ?? 0));
+    }
+
+    /**
+     * Adds the configuration elements of this format to a form.
+     *
+     * Shared by {@see self::config_form()} and
+     * {@see \datalynxfield_status\form\field_format_form::format_definition()}.
+     *
+     * @param \MoodleQuickForm $mform
+     * @param int $dataid the datalynx instance, whose checkbox fields are offered
+     * @return void
+     */
+    public static function define_elements(\MoodleQuickForm &$mform, int $dataid): void {
+        $component = 'datalynxfield_status';
+        $mform->addElement('select', 'display', get_string('fieldformatdisplay', $component), self::display_options());
+        $mform->addHelpButton('display', 'fieldformatdisplay', $component);
         $mform->setDefault('display', self::DISPLAY_SWITCH);
+
+        $mform->addElement(
+            'autocomplete',
+            'requirechecked',
+            get_string('fieldformatrequirechecked', $component),
+            self::checkbox_fields($dataid),
+            ['multiple' => true, 'noselectionstring' => get_string('none')]
+        );
+        $mform->addHelpButton('requirechecked', 'fieldformatrequirechecked', $component);
+        $mform->hideIf('requirechecked', 'display', 'eq', self::DISPLAY_DRAFT);
+
+        $mform->addElement('textarea', 'requiremessage', get_string('fieldformatrequiremessage', $component), [
+            'rows' => 3, 'cols' => 60,
+        ]);
+        $mform->setType('requiremessage', PARAM_TEXT);
+        $mform->addHelpButton('requiremessage', 'fieldformatrequiremessage', $component);
+        $mform->hideIf('requiremessage', 'display', 'eq', self::DISPLAY_DRAFT);
+    }
+
+    /**
+     * The checkbox fields of an instance.
+     *
+     * @param int $dataid
+     * @return array field id => name
+     */
+    public static function checkbox_fields(int $dataid): array {
+        global $DB;
+        if (!$dataid) {
+            return [];
+        }
+        $fields = $DB->get_records_menu('datalynx_fields', ['dataid' => $dataid, 'type' => 'checkbox'], 'name', 'id, name');
+        return array_map(fn($name) => format_string($name, true, ['escape' => false]), $fields);
     }
 
     /**
@@ -95,5 +143,36 @@ class field_format extends \mod_datalynx\local\field_format\base {
             self::DISPLAY_FINAL => field::STATUS_FINAL_SUBMISSION,
             default => null,
         };
+    }
+
+    /**
+     * The checkbox fields that must be checked before this format submits an entry finally.
+     *
+     * Hidden draft formats never submit, so they require nothing.
+     *
+     * @return int[] field ids
+     */
+    public function get_required_checkboxes(): array {
+        if ($this->get_display() === self::DISPLAY_DRAFT) {
+            return [];
+        }
+        $ids = $this->get_setting('requirechecked', []);
+        $ids = is_array($ids) ? $ids : [$ids];
+        return array_values(array_unique(array_filter(array_map('intval', $ids))));
+    }
+
+    /**
+     * The message shown when the final submission is refused because checkboxes are unchecked.
+     *
+     * @param string[] $labels the labels of the unchecked checkboxes
+     * @param \context $context for the configured message (multilang)
+     * @return string
+     */
+    public function get_required_message(array $labels, \context $context): string {
+        $message = trim((string) $this->get_setting('requiremessage', ''));
+        if ($message !== '') {
+            return format_string($message, true, ['context' => $context]);
+        }
+        return get_string('finalsubmissionblocked', 'datalynxfield_status', implode('; ', $labels));
     }
 }

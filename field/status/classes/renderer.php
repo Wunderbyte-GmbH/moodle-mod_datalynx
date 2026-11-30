@@ -100,6 +100,89 @@ class renderer extends datalynxfield_renderer {
     }
 
     /**
+     * Refuses a final submission while checkboxes its format requires are not checked (#346).
+     *
+     * The check runs only when the entry becomes final: the submission sets the status to final
+     * and the stored status is not final yet. Only the stored value of a checkbox counts, i.e. a
+     * tick saved in another view; a value posted with the submission is ignored, so a request
+     * cannot fake it. Saving as draft is always possible.
+     *
+     * @param int $entryid
+     * @param array $tags the status tags the view edits the entry under
+     * @param stdClass|array $data the submission, cleaned by the entry submission service
+     * @return array element name => message
+     */
+    public function validate($entryid, $tags, $data): array {
+        global $DB;
+        $data = (object) $data;
+        $name = "field_{$this->field->id()}_{$entryid}";
+        if (!isset($data->$name) || field::to_status($data->$name) !== field::STATUS_FINAL_SUBMISSION) {
+            return [];
+        }
+        $entryid = (int) $entryid;
+        $stored = $entryid > 0 ? (int) $DB->get_field('datalynx_entries', 'status', ['id' => $entryid]) : null;
+        if ($stored === field::STATUS_FINAL_SUBMISSION) {
+            return [];
+        }
+
+        foreach ((array) $tags as $tag) {
+            $format = $this->parse_tag($tag)[0] ?? null;
+            if (!$format instanceof field_format || !($fieldids = $format->get_required_checkboxes())) {
+                continue;
+            }
+            $unchecked = $this->unchecked_checkboxes($entryid, $fieldids);
+            if ($unchecked) {
+                return [$name => $format->get_required_message($unchecked, $this->field->dlx()->context)];
+            }
+        }
+        return [];
+    }
+
+    /**
+     * The labels of the checkbox fields that have no checked option stored for an entry.
+     *
+     * Fields that no longer exist or are no checkboxes are skipped.
+     *
+     * @param int $entryid negative for a new entry, which has nothing stored
+     * @param int[] $fieldids
+     * @return string[] labels of the unchecked checkboxes
+     */
+    private function unchecked_checkboxes(int $entryid, array $fieldids): array {
+        global $DB;
+        $dlx = $this->field->dlx();
+        $stored = [];
+        if ($entryid > 0) {
+            [$insql, $params] = $DB->get_in_or_equal($fieldids, SQL_PARAMS_NAMED);
+            $params['entryid'] = $entryid;
+            $stored = $DB->get_records_select_menu(
+                'datalynx_contents',
+                "entryid = :entryid AND fieldid $insql",
+                $params,
+                '',
+                'fieldid, content'
+            );
+        }
+        $unchecked = [];
+        foreach ($fieldids as $fieldid) {
+            $checkbox = $dlx->get_field_from_id($fieldid);
+            if (!$checkbox || $checkbox->type !== 'checkbox') {
+                continue;
+            }
+            if (trim((string) ($stored[$fieldid] ?? ''), "# \n\r\t0") !== '') {
+                continue;
+            }
+            // The description, else the text of a single checkbox, else the field name.
+            $options = array_values(array_filter(array_map('trim', explode("\n", (string) ($checkbox->field->param1 ?? '')))));
+            $label = trim(strip_tags((string) ($checkbox->field->description ?? '')));
+            if ($label === '') {
+                $label = count($options) === 1 ? $options[0] : $checkbox->field->name;
+            }
+            $unchecked[] = format_string($label, true, ['context' => $dlx->context, 'escape' => false]);
+        }
+        return $unchecked;
+    }
+
+    /**
      * The render options of a status tag, with the format it names.
      *
      * The submission service passes them to field::clean_submitted_value(), which stores the status

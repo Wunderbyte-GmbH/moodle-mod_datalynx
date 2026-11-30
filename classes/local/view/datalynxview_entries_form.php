@@ -120,8 +120,9 @@ class datalynxview_entries_form extends moodleform {
     /**
      * The validation errors that no element of the form shows, each named by its field.
      *
-     * An error is shown at its element; only an error whose element the form does not hold needs
-     * a message on the page, and that message has to say which field it is about.
+     * An error is shown at its element; only an error whose element the form does not hold, or
+     * holds as a hidden element (e.g. ##status:final##), needs a message on the page, and that
+     * message has to say which field it is about.
      *
      * @param array $errors element name => message, as validation() returns them
      * @return string[]
@@ -130,7 +131,10 @@ class datalynxview_entries_form extends moodleform {
         $fields = $this->_customdata['view']->get_dlx()->get_fields();
         $messages = [];
         foreach ($errors as $element => $message) {
-            if ($this->_form->elementExists((string) $element)) {
+            if (
+                $this->_form->elementExists((string) $element)
+                && $this->_form->getElementType((string) $element) !== 'hidden'
+            ) {
                 continue;
             }
             $field = preg_match(entry_submission_service::ELEMENT_REGEX, (string) $element, $matches)

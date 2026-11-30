@@ -4,6 +4,16 @@ mod_datalynx changes
 2026-11-30
 ----------
 
+- Status field formats (#346): a status format can require checkbox
+  fields that are checked and saved before an entry can be submitted
+  finally with it ("Checkboxes required for the final submission", with an
+  optional message). Meant for a required confirmation in an earlier step
+  of a multi-step form, so the last step cannot be submitted without it,
+  e.g. when opened with editentries in the address. Only the stored value
+  counts; saving as draft and entries that are already final are not
+  affected. The built-in tags ##status##, ##status:draft## and
+  ##status:final## check nothing. Errors at hidden form elements are now
+  shown at the top of the form.
 - Fieldgroups: the button that adds a row now reads "Add row" ("Zeile
   hinzufügen") instead of "Add <field name>", so it fits every fieldgroup.
   A text set in "Text of the add button" still takes precedence.

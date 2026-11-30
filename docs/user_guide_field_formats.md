@@ -142,8 +142,10 @@ The status field holds the submission status of an entry: **Draft** or **Final s
 | Setting | What it configures |
 |---|---|
 | **Display in forms** | **Switch**: the draft / final submission switch, the same as `##status##`. **Hidden: save as draft**: nothing is shown, and saving the form saves the entry as draft. **Hidden: save as final submission**: nothing is shown, and saving the form submits the entry finally. |
+| **Checkboxes required for the final submission** | Checkbox fields that must be checked **and saved** before the entry can be submitted finally with this format. Not offered for *Hidden: save as draft*. See *Requiring a completed step before the final submission* below. |
+| **Message when a checkbox is not checked** | Shown at the status when the final submission is refused. Multilang tags work. Empty: a standard message names the unchecked checkboxes. |
 
-The formats named **`draft`** and **`final`** are the two hidden ones. They work as soon as you put them into a template; you do not have to create them under **Field Formats** first.
+`##status:draft##` and `##status:final##` are **built-in tags**, not field formats: they work as soon as you put them into a template, they do not appear in the list under **Field Formats**, and they have no settings. A field format you create with the name `draft` or `final` takes their place.
 
 | Tag | In a form | In display mode |
 |---|---|---|
@@ -171,6 +173,36 @@ What the hidden formats save is decided by the view, not by the browser: a chang
 
 > **Warning**  
 > Without a status tag in the first form, a new entry has no status ("Not set") until it is saved in a form with a status tag. Others can see such an entry, unlike a draft. Put `##status:draft##` into the first form whenever entries should stay private until they are handed in.
+
+#### Requiring a completed step before the final submission
+
+Required fields are checked only in the view in which they are edited. Anyone who may edit their draft can open the last step in edit mode directly (for example with `editentries=<id>` in the address) and submit it without having saved the earlier steps.
+
+To prevent this, put a **required checkbox** into an earlier step, for example "I confirm that my details are complete", made required with a behavior. That step can only be saved with all of its required fields filled, so a saved tick shows that the step was completed. Then let the status format check that tick:
+
+1. Under **Field Formats**, add a format of type **Status**, e.g. named `submission`.
+2. Set **Display in forms** to *Switch* (or *Hidden: save as final submission*).
+3. Select the checkbox under **Checkboxes required for the final submission** and, if you like, write a message such as `Please save step 3 completely first.`
+4. Use `##status:submission##` instead of `##status##` in the last step.
+
+| Situation | Result |
+|---|---|
+| Saving as draft | Always possible |
+| Final submission, the checkbox is not checked and saved | Refused with the message; the entry stays a draft, nothing is saved and no notification is sent |
+| Final submission, the checkbox was saved checked in the earlier step | Submitted |
+| The entry is already final, e.g. an admin saves it again | Not checked again |
+
+Only the **stored** value counts. A tick sent together with the submission does not, so the check is meant for checkboxes in **other views**. For a checkbox in the same view as the status, simply make it required with a behavior. Showing the checkbox read-only in the last step is fine.
+
+The built-in tags `##status##`, `##status:draft##` and `##status:final##` check nothing.
+
+**Example: the application in three steps with a confirmation**
+
+| View | Entry template contains |
+|---|---|
+| Step 1 – Applicant | `[[Name]] [[Email]] ##status:draft##` |
+| Step 2 – Details | `[[Project]] [[Budget]] [[confirmed\|b_required]]` |
+| Step 3 – Summary | `[[Project]] [[Budget]] [[confirmed]] ##status:submission##` (format `submission`: switch, requires `confirmed`) |
 
 ---
 

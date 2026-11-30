@@ -40,6 +40,8 @@ use stdClass;
  * @covers     \datalynxfield_status\renderer
  * @covers     \datalynxfield_status\field::clean_submitted_value
  * @covers     \mod_datalynx\local\field_format\manager::auto_create_formats_from_templates
+ * @covers     \datalynxfield_status\renderer::validate
+ * @covers     \mod_datalynx\local\view\datalynxview_entries_form::get_page_errors
  */
 final class status_field_format_test extends advanced_testcase {
     use mobile_test_trait;
@@ -242,5 +244,171 @@ final class status_field_format_test extends advanced_testcase {
         $draft = (object) ['id' => 5, 'userid' => $this->author->id, 'status' => status::STATUS_DRAFT];
         $display = $this->status_field()->renderer()->replacements(['##status:schalter##'], $draft, [])['##status:schalter##'];
         $this->assertSame(['html', get_string('statusdraft', 'datalynx')], $display);
+    }
+
+    /**
+     * A checkbox field with one option, as a confirmation in an earlier step.
+     *
+     * @return int field id
+     */
+    private function confirmation_field(): int {
+        return $this->add_mobile_field($this->dlx, 'checkbox', 'confirm', ['param1' => 'I confirm the details']);
+    }
+
+    /**
+     * A status format that requires the given checkboxes before the final submission.
+     *
+     * @param string $name
+     * @param string $display
+     * @param int[] $fieldids
+     * @param string $message
+     */
+    private function requiring_format(string $name, string $display, array $fieldids, string $message = ''): void {
+        format_manager::save_format((object) ['dataid' => $this->dlx->id(), 'name' => $name, 'fieldtype' => 'status',
+            'settings' => json_encode(['display' => $display, 'requirechecked' => array_map('strval', $fieldids),
+                'requiremessage' => $message])]);
+    }
+
+    /**
+     * Submit an entry through a view as the form does; the result of the submission service.
+     *
+     * @param string $entrytemplate
+     * @param int $entryid
+     * @param array $post element name suffix => value, e.g. 'status' => '2'
+     * @return array
+     */
+    private function submit(string $entrytemplate, int $entryid, array $post): array {
+        $data = (object) ["field_{$this->titleid}_{$entryid}" => 'My application'];
+        foreach ($post as $field => $value) {
+            $data->{"field_{$field}_{$entryid}"} = $value;
+        }
+        return (new entry_submission_service($this->view($entrytemplate)))->save([$entryid], $data);
+    }
+
+    /**
+     * Without the stored tick the final submission is refused, nothing changes; a draft saves (#346).
+     */
+    public function test_final_submission_requires_stored_checkbox(): void {
+        global $DB;
+        $confirmid = $this->confirmation_field();
+        $this->requiring_format('submission', status_format::DISPLAY_SWITCH, [$confirmid]);
+        $entryid = $this->entry_with_status(status::STATUS_DRAFT);
+        $this->setUser($this->author);
+
+        $result = $this->submit('[[Title]] ##status:submission##', $entryid, ['status' => '2']);
+        $message = get_string('finalsubmissionblocked', 'datalynxfield_status', 'I confirm the details');
+        $this->assertSame(["field_status_{$entryid}" => $message], $result['errors']);
+        $this->assertSame(status::STATUS_DRAFT, $this->status_of($entryid));
+        $this->assertEmpty($DB->get_field('datalynx_entries', 'timesubmitted', ['id' => $entryid]));
+
+        // Saving as draft is always possible.
+        $this->assertSame([], $this->submit('[[Title]] ##status:submission##', $entryid, ['status' => '1'])['errors']);
+
+        // A new entry has nothing stored and cannot be submitted finally right away.
+        $result = $this->submit('[[Title]] ##status:submission##', -1, ['status' => '2']);
+        $this->assertArrayHasKey('field_status_-1', $result['errors']);
+        $this->assertSame(0, $DB->count_records('datalynx_entries', ['dataid' => $this->dlx->id(), 'status' => 2]));
+
+        // With the tick saved in another view, the final submission works.
+        $DB->insert_record('datalynx_contents', (object) ['fieldid' => $confirmid, 'entryid' => $entryid, 'content' => '#1#']);
+        $this->assertSame([], $this->submit('[[Title]] ##status:submission##', $entryid, ['status' => '2'])['errors']);
+        $this->assertSame(status::STATUS_FINAL_SUBMISSION, $this->status_of($entryid));
+        $this->assertNotEmpty($DB->get_field('datalynx_entries', 'timesubmitted', ['id' => $entryid]));
+    }
+
+    /**
+     * A tick sent with the submission does not count, whether the checkbox is editable in the view or not.
+     */
+    public function test_posted_tick_does_not_count(): void {
+        $confirmid = $this->confirmation_field();
+        $this->requiring_format('submission', status_format::DISPLAY_SWITCH, [$confirmid], 'Please save step 3 first.');
+        $entryid = $this->entry_with_status(status::STATUS_DRAFT);
+        $this->setUser($this->author);
+
+        // Not in the view: the service drops the value.
+        $result = $this->submit('[[Title]] ##status:submission##', $entryid, ['status' => '2', $confirmid => [1]]);
+        $this->assertSame(["field_status_{$entryid}" => 'Please save step 3 first.'], $result['errors']);
+
+        // Editable in the same view: still only the stored value counts.
+        $result = $this->submit('[[Title]] [[confirm]] ##status:submission##', $entryid, ['status' => '2', $confirmid => [1]]);
+        $this->assertSame(["field_status_{$entryid}" => 'Please save step 3 first.'], $result['errors']);
+        $this->assertSame(status::STATUS_DRAFT, $this->status_of($entryid));
+    }
+
+    /**
+     * A hidden final format checks too; final entries and the built-in tags are not checked.
+     */
+    public function test_hidden_final_format_and_unchecked_cases(): void {
+        global $DB;
+        $confirmid = $this->confirmation_field();
+        $this->requiring_format('submit', status_format::DISPLAY_FINAL, [$confirmid]);
+        // A hidden draft format never submits, so it requires nothing even if configured.
+        $this->requiring_format('start', status_format::DISPLAY_DRAFT, [$confirmid]);
+        $this->setUser($this->author);
+
+        $draftid = $this->entry_with_status(status::STATUS_DRAFT);
+        $result = $this->submit('[[Title]] ##status:submit##', $draftid, ['status' => '1']);
+        $this->assertArrayHasKey("field_status_{$draftid}", $result['errors']);
+        $this->assertSame(status::STATUS_DRAFT, $this->status_of($draftid));
+        $this->assertSame([], $this->submit('[[Title]] ##status:start##', $draftid, ['status' => '1'])['errors']);
+
+        // The built-in tags check nothing.
+        $this->assertSame([], $this->submit('[[Title]] ##status:final##', $draftid, ['status' => '2'])['errors']);
+        $this->assertSame(status::STATUS_FINAL_SUBMISSION, $this->status_of($draftid));
+        $otherid = $this->entry_with_status(status::STATUS_DRAFT);
+        $this->assertSame([], $this->submit('[[Title]] ##status##', $otherid, ['status' => '2'])['errors']);
+
+        // An entry that is final already is not checked again, e.g. when an admin saves it.
+        $this->setAdminUser();
+        $finalid = $this->entry_with_status(status::STATUS_FINAL_SUBMISSION);
+        $this->assertSame([], $this->submit('[[Title]] ##status:submit##', $finalid, ['status' => '2'])['errors']);
+
+        // A checkbox field that was deleted is ignored.
+        $DB->delete_records('datalynx_fields', ['id' => $confirmid]);
+        \mod_datalynx\local\definition_cache::invalidate($this->dlx->id());
+        $this->setUser($this->author);
+        $lateid = $this->entry_with_status(status::STATUS_DRAFT);
+        $this->assertSame([], $this->submit('[[Title]] ##status:submit##', $lateid, ['status' => '1'])['errors']);
+    }
+
+    /**
+     * The format form offers the checkbox fields of the instance; the setting reads back as ids.
+     */
+    public function test_format_form_offers_checkboxes(): void {
+        $confirmid = $this->confirmation_field();
+        $this->add_mobile_field($this->dlx, 'text', 'Other');
+        $this->assertSame([$confirmid => 'confirm'], status_format::checkbox_fields($this->dlx->id()));
+
+        $form = new \datalynxfield_status\form\field_format_form(null, ['dataid' => $this->dlx->id()]);
+        $mform = (new \ReflectionProperty($form, '_form'))->getValue($form);
+        $this->assertTrue($mform->elementExists('requirechecked'));
+        $this->assertTrue($mform->elementExists('requiremessage'));
+
+        $format = new status_format((object) ['fieldtype' => 'status', 'name' => 'x',
+            'settings' => json_encode(['display' => 'switch', 'requirechecked' => ["$confirmid", '0', "$confirmid"]])]);
+        $this->assertSame([$confirmid], $format->get_required_checkboxes());
+    }
+
+    /**
+     * An error at a hidden element, as of ##status:submit##, is shown on the page.
+     */
+    public function test_error_of_hidden_status_is_a_page_error(): void {
+        $view = $this->view('[[Title]] ##status:final##');
+        $entryid = $this->entry_with_status(status::STATUS_DRAFT);
+        $this->setUser($this->author);
+        $form = new \mod_datalynx\local\view\datalynxview_entries_form(null, [
+            'view' => $view, 'update' => (string) $entryid,
+        ]);
+        $mform = (new \ReflectionProperty($form, '_form'))->getValue($form);
+        $mform->addElement('hidden', "field_status_{$entryid}", 2);
+        $mform->setType("field_status_{$entryid}", PARAM_INT);
+        $mform->addElement('text', "field_{$this->titleid}_{$entryid}", 'Title');
+        $mform->setType("field_{$this->titleid}_{$entryid}", PARAM_TEXT);
+        $errors = $form->get_page_errors([
+            "field_status_{$entryid}" => 'Not yet.',
+            "field_{$this->titleid}_{$entryid}" => 'Shown at the field.',
+        ]);
+        $this->assertCount(1, $errors);
+        $this->assertStringEndsWith('Not yet.', $errors[0]);
     }
 }

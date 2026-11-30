@@ -968,7 +968,8 @@ class behat_mod_datalynx extends behat_base {
      * directly for the specified datalynx instance.
      *
      * Table columns: name, visibleto, editableby (comma-separated role keywords), match (all|any,
-     * optional, default all) and conditions (compact spec, optional).
+     * optional, default all), conditions (compact spec, optional) and required (1 or 0, optional,
+     * default 0).
      *
      * @Given /^the "(?P<activityname_string>(?:[^"]|\\")*)" datalynx has the following behaviors:$/
      *
@@ -995,7 +996,7 @@ class behat_mod_datalynx extends behat_base {
                 'description' => '',
                 'visibleto' => serialize($visibleto),
                 'editableby' => serialize($editableby),
-                'required' => 0,
+                'required' => (int) ($row['required'] ?? 0),
                 'conditions' => $conditions,
             ]);
             \mod_datalynx\local\definition_cache::invalidate($dlx->id());
@@ -1032,6 +1033,44 @@ class behat_mod_datalynx extends behat_base {
             ]);
         }
         \mod_datalynx\local\definition_cache::invalidate((int) $dataid);
+    }
+
+    /**
+     * Creates status field formats directly for the specified datalynx instance.
+     *
+     * Table columns: name, display (switch, draft or final), requirechecked (comma-separated names
+     * of checkbox fields, with or without the "Datalynx field " prefix, optional) and
+     * requiremessage (optional). A tag uses a format as
+     * ##status:name##.
+     *
+     * @Given /^the "(?P<activityname_string>(?:[^"]|\\")*)" datalynx has the following status formats:$/
+     *
+     * @param string $activityname
+     * @param TableNode $table
+     */
+    public function the_datalynx_has_the_following_status_formats($activityname, TableNode $table): void {
+        global $DB;
+
+        $dataid = (int) $DB->get_field('datalynx', 'id', ['name' => $activityname], MUST_EXIST);
+        foreach ($table->getHash() as $row) {
+            $fieldids = [];
+            foreach (array_filter(array_map('trim', explode(',', $row['requirechecked'] ?? ''))) as $fieldname) {
+                $fieldid = $DB->get_field('datalynx_fields', 'id', ['dataid' => $dataid, 'name' => $fieldname])
+                    ?: $DB->get_field('datalynx_fields', 'id', ['dataid' => $dataid, 'name' => "Datalynx field {$fieldname}"], MUST_EXIST);
+                $fieldids[] = (int) $fieldid;
+            }
+            \mod_datalynx\local\field_format\manager::save_format((object) [
+                'dataid' => $dataid,
+                'name' => $row['name'],
+                'fieldtype' => 'status',
+                'settings' => json_encode([
+                    'display' => $row['display'] ?? 'switch',
+                    'requirechecked' => $fieldids,
+                    'requiremessage' => $row['requiremessage'] ?? '',
+                ]),
+            ]);
+        }
+        \mod_datalynx\local\definition_cache::invalidate($dataid);
     }
 
     /**

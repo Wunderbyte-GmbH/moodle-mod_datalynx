@@ -54,7 +54,7 @@ if (!class_exists($formclass)) {
 }
 
 $actionurl = new moodle_url('/mod/datalynx/fieldformat/edit.php', ['d' => $dlx->id(), 'id' => $id, 'fieldtype' => $fieldtype]);
-$mform = new $formclass($actionurl);
+$mform = new $formclass($actionurl, ['dataid' => $dlx->id()]);
 
 if ($mform->is_cancelled()) {
     redirect(new moodle_url('/mod/datalynx/fieldformat/index.php', ['d' => $dlx->id()]));

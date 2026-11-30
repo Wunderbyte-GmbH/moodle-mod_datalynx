@@ -65,6 +65,15 @@ abstract class field_format_base_form extends moodleform {
     }
 
     /**
+     * The datalynx instance the format belongs to.
+     *
+     * @return int
+     */
+    protected function get_dataid(): int {
+        return (int) ($this->_customdata['dataid'] ?? optional_param('d', 0, PARAM_INT));
+    }
+
+    /**
      * Override this to define fields specific to the format type.
      */
     abstract protected function format_definition(): void;

@@ -29,13 +29,6 @@ class field_format_form extends \mod_datalynx\form\field_format_base_form {
      */
     protected function format_definition(): void {
         $mform = &$this->_form;
-        $mform->addElement(
-            'select',
-            'display',
-            get_string('fieldformatdisplay', 'datalynxfield_status'),
-            \datalynxfield_status\field_format::display_options()
-        );
-        $mform->addHelpButton('display', 'fieldformatdisplay', 'datalynxfield_status');
-        $mform->setDefault('display', \datalynxfield_status\field_format::DISPLAY_SWITCH);
+        \datalynxfield_status\field_format::define_elements($mform, $this->get_dataid());
     }
 }
