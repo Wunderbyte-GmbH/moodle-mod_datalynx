@@ -138,6 +138,18 @@ abstract class base {
     protected ?array $customcriteria = null;
 
     /**
+     * @var array The sort criteria a custom filter put before the base filter's, carried with
+     *            $customcriteria.
+     */
+    protected array $customsortcriteria = [];
+
+    /**
+     * @var int The custom filter of this view that searched (web), 0 for none. The entries the
+     *          page loads by AJAX are asked for with it, so that they are narrowed the same way.
+     */
+    protected int $customfilterid = 0;
+
+    /**
      * @var ?datalynxview_patterns
      */
     protected ?datalynxview_patterns $patternclass = null;
@@ -588,8 +600,10 @@ abstract class base {
 
         // A custom filter of this view searches also where the view forces its filter: it can
         // only narrow it. What the URL carries for it is read below, limited to its own fields.
+        // The entries the page loads by AJAX name it in their options (get_view_browser_arguments()).
         $offered = $this->get_offered_customfilters();
-        $customfilter = $offered[(int) ($urlparams['cfilter'] ?? 0)] ?? null;
+        $optioncfilter = is_array($filteroptions) ? (int) ($filteroptions['cfilter'] ?? 0) : 0;
+        $customfilter = $offered[$optioncfilter ?: (int) ($urlparams['cfilter'] ?? 0)] ?? null;
 
         // Add all url parameters.
         if (!$ignoreurl && $filteroptions) {
@@ -615,6 +629,8 @@ abstract class base {
         $csearch = !empty($urloptions['customsearch']) ? $urloptions['customsearch'] : null;
         $csort = is_string($csort) ? serialized::to_array($csort) : $csort;
         $csearch = is_string($csearch) ? serialized::to_array($csearch) : $csearch;
+        // Criteria from the URL take any shape; only what the fields accept is searched for.
+        $csearch = $csearch ? (search_criteria::accepted_search((array) $csearch, $this->dlx) ?: null) : null;
 
         $search = (string) ($urloptions['search'] ?? '');
         $usersearch = (string) ($urloptions['usersearch'] ?? '');
@@ -636,13 +652,17 @@ abstract class base {
         $this->filter = $fm->get_filter_from_id($filterid, ['view' => $this]);
         $this->basefilter = clone $this->filter;
         $this->customcriteria = null;
+        $this->customsortcriteria = [];
+        $this->customfilterid = 0;
 
-        // A custom filter search of the web: a submitted form replaces what the URL carried.
+        // A custom filter search of the web: a submitted form replaces what the URL carried. The
+        // entries loaded by AJAX bring the criteria of that search in their options instead.
         $customtext = '';
         if ($customfilter) {
+            $this->customfilterid = (int) $customfilter->id;
             $cfsearch = new customfilter_search($this->dlx, $customfilter);
             $locked = customfilter_controls::locked($cfsearch, $this, $this->basefilter);
-            $submitted = $fm->get_customfilter_criteria($this, $customfilter, $locked);
+            $submitted = $optioncfilter ? null : $fm->get_customfilter_criteria($this, $customfilter, $locked);
             if ($submitted !== null) {
                 [$csearch, $csort, $customtext] = [$submitted['customsearch'], $submitted['customsort'], $submitted['search']];
             } else {
@@ -657,8 +677,10 @@ abstract class base {
             }
         }
         $custom = $customfilter || $customfilterapplied;
-        if ($customfilterapplied) {
-            $customtext = $search;
+        // With a custom filter, a search text in the options is its search text (from the app, or
+        // carried to the AJAX requests of the page): it never replaces the base filter's.
+        if ($custom && $search !== '') {
+            $customtext = $customtext !== '' ? $customtext : $search;
             $search = '';
         }
 
@@ -698,6 +720,7 @@ abstract class base {
                 $this->filter->narrow_search_options($csearch);
             }
             $this->customcriteria = $csearch ?: [];
+            $this->customsortcriteria = (array) ($csort ?: []);
         } else {
             // Append custom sort options.
             if ($csort) {
@@ -1366,17 +1389,20 @@ abstract class base {
         if (!empty($this->filter->eids)) {
             $args['eids'] = is_array($this->filter->eids) ? implode(',', $this->filter->eids) : (string) $this->filter->eids;
         }
-        if (!empty($this->filter->customsort)) {
-            $customsort = serialized::to_array($this->filter->customsort);
-            if ($customsort = search_criteria::accepted_sort($customsort, $this->dlx)) {
-                $args['customsort'] = search_criteria::encode($customsort);
-            }
+        // After a custom filter search, that filter and only what it added: the service narrows the
+        // view's filter with it as set_filter() does here, also where the view forces its filter
+        // and would otherwise drop the criteria of the request (view_manager::open_view()).
+        $custom = $this->customfilterid && $this->customcriteria !== null;
+        if ($custom) {
+            $args['cfilter'] = $this->customfilterid;
         }
-        if (!empty($this->filter->customsearch)) {
-            $customsearch = serialized::to_array($this->filter->customsearch);
-            if ($customsearch = search_criteria::accepted_search($customsearch, $this->dlx)) {
-                $args['customsearch'] = search_criteria::encode($customsearch);
-            }
+        $customsort = $custom ? $this->customsortcriteria : serialized::to_array($this->filter->customsort);
+        if ($customsort && ($customsort = search_criteria::accepted_sort($customsort, $this->dlx))) {
+            $args['customsort'] = search_criteria::encode($customsort);
+        }
+        $customsearch = $custom ? $this->customcriteria : serialized::to_array($this->filter->customsearch);
+        if ($customsearch && ($customsearch = search_criteria::accepted_search($customsearch, $this->dlx))) {
+            $args['customsearch'] = search_criteria::encode($customsearch);
         }
         if (!empty($this->filter->search)) {
             $args['search'] = (string) $this->filter->search;

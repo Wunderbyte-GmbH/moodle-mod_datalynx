@@ -37,14 +37,18 @@ class get_report_view_data extends external_api {
      * @return external_function_parameters
      */
     public static function execute_parameters(): external_function_parameters {
-        return new external_function_parameters(browse_request::parameters('Report view ID') + [
+        // The custom filter comes last, after the time scope, so that callers by position keep working.
+        $browse = browse_request::parameters('Report view ID');
+        $cfilter = ['cfilter' => $browse['cfilter']];
+        unset($browse['cfilter']);
+        return new external_function_parameters($browse + [
             'timescopefield' => new external_value(PARAM_ALPHA, 'Time field (timecreated|timemodified)', VALUE_DEFAULT, ''),
             'timescopemode' => new external_value(PARAM_ALPHA, 'Date scope mode (all|year|month|range)', VALUE_DEFAULT, 'all'),
             'timescopeyear' => new external_value(PARAM_INT, 'Selected year for year/month scope', VALUE_DEFAULT, 0),
             'timescopemonth' => new external_value(PARAM_INT, 'Selected month (1-12) for month scope', VALUE_DEFAULT, 0),
             'timescopefrom' => new external_value(PARAM_RAW, 'Range start date (YYYY-MM-DD)', VALUE_DEFAULT, ''),
             'timescopeto' => new external_value(PARAM_RAW, 'Range end date (YYYY-MM-DD)', VALUE_DEFAULT, ''),
-        ]);
+        ] + $cfilter);
     }
 
     /**
@@ -69,6 +73,7 @@ class get_report_view_data extends external_api {
      * @param int $timescopemonth
      * @param string $timescopefrom
      * @param string $timescopeto
+     * @param int $cfilter
      * @return array
      */
     public static function execute(
@@ -90,7 +95,8 @@ class get_report_view_data extends external_api {
         int $timescopeyear = 0,
         int $timescopemonth = 0,
         string $timescopefrom = '',
-        string $timescopeto = ''
+        string $timescopeto = '',
+        int $cfilter = 0
     ): array {
         global $OUTPUT;
 
@@ -114,6 +120,7 @@ class get_report_view_data extends external_api {
             'timescopemonth' => $timescopemonth,
             'timescopefrom' => $timescopefrom,
             'timescopeto' => $timescopeto,
+            'cfilter' => $cfilter,
         ]);
 
         $dlx = browse_request::require_access($params['d']);

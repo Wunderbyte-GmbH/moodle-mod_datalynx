@@ -66,7 +66,9 @@ abstract class view_manager {
      * @param int $viewid
      * @param array $filteroptions options as view\base::set_filter() reads them
      * @param bool $customfilter the search options were built by the server from a custom filter
-     *                           of the view, which only narrows the view's filter
+     *                           of the view, which only narrows the view's filter; also when the
+     *                           options name the custom filter (cfilter), which set_filter() then
+     *                           limits them to
      * @return base
      * @throws coding_exception for a view the user cannot see or of another type
      */
@@ -84,6 +86,7 @@ abstract class view_manager {
         }
 
         $view = $dlx->get_view($viewrecord->type, $viewrecord, false);
+        $customfilter = $customfilter || !empty($filteroptions['cfilter']);
         if ($view->is_forcing_filter()) {
             // The search of a custom filter, built by the server, only narrows the forced filter
             // (mod_datalynx#345); another filter is never chosen.

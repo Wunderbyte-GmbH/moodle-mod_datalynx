@@ -45,6 +45,8 @@ use stdClass;
  * @covers     \mod_datalynx\local\filter\customfilter_search::criteria
  * @covers     \mod_datalynx\local\filter\datalynx_filter::narrow_search_options
  * @covers     \mod_datalynx\local\mobile\entries_payload_builder
+ * @covers     \mod_datalynx\local\filter\datalynx_filter_manager::get_search_url_query
+ * @covers     \mod_datalynx\local\view\manager\view_manager::open_view
  */
 final class customfilter_narrowing_test extends advanced_testcase {
     use mobile_test_trait;
@@ -217,6 +219,53 @@ final class customfilter_narrowing_test extends advanced_testcase {
     }
 
     /**
+     * The search in the URL comes back as it was: every criterion of a field and values of several
+     * parts, such as the addresses of a route and a day with its tolerance. The former format of
+     * links still reads.
+     */
+    public function test_url_search_keeps_its_criteria(): void {
+        $criteria = [
+            22 => ['AND' => [['', 'UPCOMING', ''], ['', '', ['date' => '1795993200', 'minute' => '', 'tolerance' => '1440']]]],
+            20 => ['AND' => [['', '', ['fromaddress' => 'Wien, Österreich', 'fromlat' => '48.208354', 'radius' => '5']]]],
+            19 => ['AND' => [['', 'ANY_OF', ['1', '2']]]],
+        ];
+        $query = urldecode(datalynx_filter_manager::get_search_url_query($criteria));
+        $this->assertSame($criteria, datalynx_filter_manager::get_search_options_from_query($query));
+        $this->assertNull(datalynx_filter_manager::get_search_url_query([]));
+
+        $this->assertSame(
+            [7 => ['AND' => [['', 'LIKE', 'apple']]]],
+            datalynx_filter_manager::get_search_options_from_query('7:AND:,LIKE,apple')
+        );
+    }
+
+    /**
+     * After a custom filter search on the web, the entries the page loads by AJAX are narrowed the
+     * same way, also where the view forces its filter: the request names the custom filter and
+     * carries what it added. Without it, the forced view drops the criteria of the request.
+     */
+    public function test_web_entries_loaded_by_ajax_keep_the_custom_filter_search(): void {
+        $title = [$this->ids['Title'] => ['AND' => [['', 'LIKE', 'apple']]]];
+        $_GET = ['cfilter' => (string) $this->customfilter->id,
+            'usearch' => urldecode(datalynx_filter_manager::get_search_url_query($title))];
+        $view = (new datalynx($this->dlx->id()))->get_view('grid', $this->viewid);
+        $args = (new \ReflectionMethod($view, 'get_view_browser_arguments'))->invoke($view);
+        $_GET = [];
+
+        $this->assertSame((int) $this->customfilter->id, $args['cfilter']);
+        $this->assertSame($title, json_decode($args['customsearch'], true), 'only what the custom filter added');
+        $this->assertSame(['apple a'], $this->ajax_names($args));
+
+        unset($args['cfilter']);
+        $this->assertSame(['apple a', 'banana a'], $this->ajax_names($args), 'a forced view ignores criteria alone');
+
+        // Neither does the custom filter of the request widen the forced filter.
+        $args['cfilter'] = $this->customfilter->id;
+        $args['customsearch'] = json_encode([$this->ids['Kind'] => ['AND' => [['', 'ANY_OF', ['2']]]]]);
+        $this->assertSame(['apple a', 'banana a'], $this->ajax_names($args), 'the kind is fixed');
+    }
+
+    /**
      * The web form of the custom filter shows the fixed choice as text, and the view's template
      * shows the form although the view forces its filter.
      */
@@ -306,6 +355,22 @@ final class customfilter_narrowing_test extends advanced_testcase {
         $view = (new datalynx($this->dlx->id()))->get_view('grid', $this->viewid);
         $entries = new \mod_datalynx\local\datalynx_entries($view->get_dlx(), $view->get_filter());
         $entries->set_content();
+
+        return $this->names(['entries' => array_map(fn($id) => ['id' => $id], array_keys($entries->entries() ?: []))]);
+    }
+
+    /**
+     * The entries the grid browse service lists for the arguments of a page.
+     *
+     * @param array $args
+     * @return string[]
+     */
+    private function ajax_names(array $args): array {
+        $params = array_map(fn($value) => is_int($value) ? $value : (string) $value, $args);
+        $manager = new \mod_datalynx\local\view\manager\grid_view_manager();
+        $options = \mod_datalynx\external\browse_request::filter_options($params, $this->dlx);
+        $view = $manager->open_view($this->dlx, $this->viewid, $options);
+        $entries = $manager->load_entries($view);
 
         return $this->names(['entries' => array_map(fn($id) => ['id' => $id], array_keys($entries->entries() ?: []))]);
     }

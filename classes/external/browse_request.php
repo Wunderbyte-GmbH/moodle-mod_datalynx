@@ -57,6 +57,8 @@ final class browse_request {
             'customsort' => new external_value(PARAM_RAW, 'Optional JSON sort directions by field id', VALUE_DEFAULT, ''),
             'customsearch' => new external_value(PARAM_RAW, 'Optional JSON search criteria by field id', VALUE_DEFAULT, ''),
             'search' => new external_value(PARAM_RAW, 'Optional search string', VALUE_DEFAULT, ''),
+            'cfilter' => new external_value(PARAM_INT, 'Custom filter of the view the search comes from; it only narrows '
+                . 'the view\'s filter', VALUE_DEFAULT, 0),
         ];
     }
 
@@ -93,7 +95,7 @@ final class browse_request {
             'page' => max(0, (int) ($params['page'] ?? 0)),
             'eids' => clean_param((string) ($params['eids'] ?? ''), PARAM_SEQUENCE),
         ];
-        foreach (['perpage', 'users', 'groups', 'groupby', 'selection'] as $name) {
+        foreach (['perpage', 'users', 'groups', 'groupby', 'selection', 'cfilter'] as $name) {
             if (!empty($params[$name])) {
                 $options[$name] = $params[$name];
             }

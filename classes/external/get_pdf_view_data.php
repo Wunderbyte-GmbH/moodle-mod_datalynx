@@ -57,6 +57,7 @@ class get_pdf_view_data extends external_api {
      * @param string $customsort
      * @param string $customsearch
      * @param string $search
+     * @param int $cfilter
      * @return array
      */
     public static function execute(
@@ -72,7 +73,8 @@ class get_pdf_view_data extends external_api {
         int $selection = 0,
         string $customsort = '',
         string $customsearch = '',
-        string $search = ''
+        string $search = '',
+        int $cfilter = 0
     ): array {
         global $OUTPUT;
 
@@ -90,6 +92,7 @@ class get_pdf_view_data extends external_api {
             'customsort' => $customsort,
             'customsearch' => $customsearch,
             'search' => $search,
+            'cfilter' => $cfilter,
         ]);
 
         $dlx = browse_request::require_access($params['d']);

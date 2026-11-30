@@ -1038,43 +1038,28 @@ class datalynx_filter_manager {
     /**
      * Encodes search options as a URL query parameter string.
      *
+     * The criteria are written as JSON (search_criteria::encode()), so that every criterion of a
+     * field and values made of several parts, such as a route with its addresses or a day with a
+     * time and a tolerance, come back as they were. The former format "fieldid:AND:not,op,value"
+     * joined by "@" kept one criterion per field and split values at "|" and ",".
+     *
      * @param array $searchies
-     * @return ?string
+     * @return ?string urlencoded, null for no criteria
      */
     public static function get_search_url_query(array $searchies): ?string {
-        $usearch = null;
-        if ($searchies) {
-            $usearch = [];
-            foreach ($searchies as $fieldid => $andor) {
-                foreach ($andor as $key => $soptions) {
-                    if (empty($soptions)) {
-                        continue;
-                    }
-                    foreach ($soptions as $options) {
-                        if (empty($options)) {
-                            continue;
-                        }
-                        [$not, $op, $value] = $options;
-                        if (is_array($value) && isset($value['selected'])) {
-                            $searchvalue = is_array($value['selected']) ? implode(
-                                '|',
-                                $value['selected']
-                            ) : $value['selected'];
-                        } else {
-                            $searchvalue = is_array($value) ? implode('|', $value) : $value;
-                        }
-                        $usearch[] = "$fieldid:$key:$not,$op,$searchvalue";
-                    }
-                }
-            }
-            $usearch = implode('@', $usearch);
-            $usearch = urlencode($usearch);
+        $searchies = array_filter($searchies);
+        if (!$searchies) {
+            return null;
         }
-        return $usearch;
+        return urlencode(search_criteria::encode($searchies));
     }
 
     /**
-     * Decodes a serialised search URL query parameter back to an options array.
+     * Decodes a search URL query parameter back to an options array.
+     *
+     * Reads the JSON of get_search_url_query() and the former format, which links and bookmarks
+     * may still carry. The criteria are not checked here; view\base::set_filter() keeps those the
+     * fields accept (search_criteria::accepted_search()).
      *
      * @param string $query
      * @return array
@@ -1082,10 +1067,16 @@ class datalynx_filter_manager {
     public static function get_search_options_from_query($query): array {
         $soptions = [];
         if ($query) {
+            foreach ([(string) $query, urldecode((string) $query)] as $json) {
+                if (str_starts_with(ltrim($json), '{')) {
+                    $decoded = json_decode($json, true, search_criteria::MAX_DEPTH);
+                    return is_array($decoded) ? $decoded : [];
+                }
+            }
             $usearch = urldecode($query);
             $searchies = explode('@', $usearch);
             foreach ($searchies as $searchy) {
-                [$fieldid, $andor, $options] = explode(':', $searchy);
+                [$fieldid, $andor, $options] = array_pad(explode(':', $searchy, 3), 3, '');
                 $soptions[$fieldid] = [
                         $andor => array_map(function ($a) {
                             return explode(',', $a);
