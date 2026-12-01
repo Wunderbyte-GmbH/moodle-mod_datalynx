@@ -901,14 +901,18 @@ class field extends datalynxfield_base {
         ];
 
         // One end is a search in its own right: "where can I get to from here" and
-        // "what comes here" are both worth asking. An end whose coordinates never
-        // arrived - the address was typed but no suggestion picked - is dropped, so
-        // it cannot narrow the search by accident.
+        // "what comes here" are both worth asking. An end typed without picking a
+        // suggestion is looked up as in the app (search_place()); one that is not found,
+        // or a site without a geocoder, leaves that end out.
         foreach (['from', 'to'] as $end) {
-            if (!is_numeric($search["{$end}lat"]) || !is_numeric($search["{$end}lng"])) {
-                $search["{$end}lat"] = null;
-                $search["{$end}lng"] = null;
-            }
+            $text = self::search_text($search["{$end}address"]);
+            $picked = is_numeric($search["{$end}lat"]) && is_numeric($search["{$end}lng"]);
+            $place = ($text === '' && !$picked) ? null : $this->search_place([
+                "{$end}lat" => $search["{$end}lat"] ?? '',
+                "{$end}lng" => $search["{$end}lng"] ?? '',
+            ], $end, $text);
+            $search["{$end}lat"] = $place?->lat;
+            $search["{$end}lng"] = $place?->lng;
         }
 
         $hasend = $search['fromlat'] !== null || $search['tolat'] !== null;

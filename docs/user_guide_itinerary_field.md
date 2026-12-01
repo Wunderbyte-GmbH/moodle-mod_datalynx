@@ -144,14 +144,14 @@ There are two places to search from, and they serve different people:
 | **View filter** (a saved search) | You, when you want a fixed view | **Manage → View Filters**, add a search condition on the field |
 
 Either way the form offers **Travelling from**, **Travelling to** and **Within (km)**, with the
-same address lookup as the entry form. Both places are needed: a corridor has two ends, and a
-half-filled form is ignored rather than guessed at.
+same address lookup as the entry form. An address typed without picking a suggestion is looked
+up when the search is sent, on the web as in the Moodle App; an address the lookup does not find
+leaves its end out, and the search then has one end only (see below).
 
-> **Setting up a search view — the trap.** A view that *forces* one filter hides its search
-> form, and a **Permitted filters** whitelist blocks ad-hoc searches entirely. If your search
-> form does not appear, or searching seems to have no effect, open the view's settings and turn
-> on **Allow all filters**, leaving **Permitted filters** empty. The view's own filter
-> still decides what is listed before anyone searches.
+> **A search view with a fixed filter.** A custom filter only narrows the filter of its view, also
+> where the view forces that filter (for example "offers only"): the search can never list more
+> than the view itself. Choices the view's filter already makes are shown fixed in the form. See
+> *Custom filters and the view's filter* in the views guide.
 
 The match rule, stated precisely:
 

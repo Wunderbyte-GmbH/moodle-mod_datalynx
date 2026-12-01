@@ -20,6 +20,8 @@ use advanced_testcase;
 use mod_datalynx\datalynx;
 use mod_datalynx\local\datalynx_entries;
 use mod_datalynx\local\filter\datalynx_filter;
+use mod_datalynx\local\map\geocoder_factory;
+use mod_datalynx\stub_geocoder;
 use stdClass;
 
 /**
@@ -35,6 +37,7 @@ use stdClass;
  * @copyright  2026 Wunderbyte GmbH
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \datalynxfield_itinerary\field::get_search_sql
+ * @covers     \datalynxfield_itinerary\field::parse_search
  */
 final class search_test extends advanced_testcase {
     /** @var array Real places, so the distances in the tests are meaningful. */
@@ -224,14 +227,55 @@ final class search_test extends advanced_testcase {
         $this->assertSame([], $params);
         $this->assertFalse($fromcontent);
 
-        // An address typed without picking a suggestion carries no coordinates, so
-        // parse_search() refuses to build a criterion from it.
+        // An address typed without picking a suggestion that the geocoder does not find carries
+        // no coordinates, so parse_search() builds no criterion from it.
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/datalynx/tests/fixtures/stub_geocoder.php');
+        geocoder_factory::set_geocoder_for_testing(new stub_geocoder([]));
+        field::reset_resolved_addresses();
         $formdata = (object) [
             "f_0_{$fieldid}_fromaddress" => 'Wien',
             "f_0_{$fieldid}_fromlat" => '',
             "f_0_{$fieldid}_fromlng" => '',
         ];
-        $this->assertFalse($this->field->parse_search($formdata, 0));
+        try {
+            $this->assertFalse($this->field->parse_search($formdata, 0));
+        } finally {
+            geocoder_factory::set_geocoder_for_testing(null);
+        }
+    }
+
+    /**
+     * An address typed without picking a suggestion is looked up, as in the app; an address that
+     * is not found leaves its end out.
+     */
+    public function test_parse_search_looks_up_a_typed_address(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/datalynx/tests/fixtures/stub_geocoder.php');
+        geocoder_factory::set_geocoder_for_testing(new stub_geocoder([
+            'wien' => ['Karlsplatz, 1010 Wien', self::PLACES['wien'][0], self::PLACES['wien'][1]],
+        ]));
+        field::reset_resolved_addresses();
+        $fieldid = (int) $this->field->id();
+        $formdata = (object) [
+            "f_0_{$fieldid}_fromaddress" => 'Wien',
+            "f_0_{$fieldid}_fromlat" => '',
+            "f_0_{$fieldid}_fromlng" => '',
+            "f_0_{$fieldid}_toaddress" => 'Atlantis',
+            "f_0_{$fieldid}_tolat" => '',
+            "f_0_{$fieldid}_tolng" => '',
+            "f_0_{$fieldid}_radius" => 5,
+        ];
+
+        try {
+            $parsed = $this->field->parse_search($formdata, 0);
+        } finally {
+            geocoder_factory::set_geocoder_for_testing(null);
+        }
+
+        $this->assertEquals(self::PLACES['wien'], [$parsed['fromlat'], $parsed['fromlng']]);
+        $this->assertSame('Wien', $parsed['fromaddress'], 'the form shows what was typed');
+        $this->assertNull($parsed['tolat'], 'an address that is not found leaves its end out');
     }
 
     /**
