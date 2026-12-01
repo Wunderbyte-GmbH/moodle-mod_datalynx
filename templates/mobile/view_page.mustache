@@ -153,10 +153,12 @@
                         </ion-label>
                     </ion-item>
                     <ng-container *ngIf="!c.locked">
-                        <div *ngIf="c.control === 'text'" class="mod-datalynx-mobile-field">
-                            <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" [label]="c.name"
-                                    [name]="'cf_' + c.key" [value]="c.value"></ion-input>
-                        </div>
+                        <ng-container *ngIf="c.control === 'text'">
+                            <div class="mod-datalynx-mobile-field">
+                                <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" [label]="c.name"
+                                        [name]="'cf_' + c.key" [value]="c.value"></ion-input>
+                            </div>
+                        </ng-container>
                         <ng-container *ngIf="c.control === 'range' || c.control === 'daterange' || c.control === 'route'
                                 || c.control === 'schedule'">
                             <ion-item lines="none" class="ion-text-wrap mod-datalynx-mobile-group">
@@ -164,11 +166,13 @@
                             </ion-item>
                         </ng-container>
                         <ng-container *ngIf="c.control === 'range'">
-                            <div *ngFor="let end of ['from', 'to']" class="mod-datalynx-mobile-field">
-                                <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" inputmode="decimal"
-                                        [label]="(end === 'from' ? 'plugin.mod_datalynx.customfilterfrom' : 'plugin.mod_datalynx.customfilterto') | translate"
-                                        [name]="'cf_' + c.key + '_' + end" [value]="c[end]"></ion-input>
-                            </div>
+                            <ng-container *ngFor="let end of ['from', 'to']">
+                                <div class="mod-datalynx-mobile-field">
+                                    <ion-input class="mod-datalynx-mobile-control" labelPlacement="stacked" fill="outline" inputmode="decimal"
+                                            [label]="(end === 'from' ? 'plugin.mod_datalynx.customfilterfrom' : 'plugin.mod_datalynx.customfilterto') | translate"
+                                            [name]="'cf_' + c.key + '_' + end" [value]="c[end]"></ion-input>
+                                </div>
+                            </ng-container>
                         </ng-container>
                         <ng-container *ngIf="c.control === 'daterange'">
                             <ng-container *ngTemplateOutlet="dlxcfdate; context: {c: c, key: 'from', formname: 'cf_' + c.key + '_from',
@@ -316,16 +320,18 @@
     </ng-template>
 
     <ng-container *ngIf="CONTENT_OTHERDATA.state.listsentries && !CONTENT_OTHERDATA.state.customfilterplaced">
-        <div *ngIf="CONTENT_OTHERDATA.state.customfilters.length > 1" class="ion-padding-horizontal mod-datalynx-mobile-customfilters">
-            <!-- The app takes taps only on chips of the class clickable. -->
-            <ion-chip *ngFor="let cf of CONTENT_OTHERDATA.state.customfilters" class="clickable" [outline]="!cf.active"
-                    role="button" [attr.aria-pressed]="cf.active"
-                    core-site-plugins-new-content [samePage]="true"
-                    [args]="{cmid: <% cmid %>, courseid: <% courseid %>, viewid: CONTENT_OTHERDATA.state.viewid, customfilterid: cf.id}">
-                <ion-icon name="fas-filter" aria-hidden="true"></ion-icon>
-                <ion-label>{{ cf.name }}</ion-label>
-            </ion-chip>
-        </div>
+        <ng-container *ngIf="CONTENT_OTHERDATA.state.customfilters.length > 1">
+            <div class="ion-padding-horizontal mod-datalynx-mobile-customfilters">
+                <!-- The app takes taps only on chips of the class clickable. -->
+                <ion-chip *ngFor="let cf of CONTENT_OTHERDATA.state.customfilters" class="clickable" [outline]="!cf.active"
+                        role="button" [attr.aria-pressed]="cf.active"
+                        core-site-plugins-new-content [samePage]="true"
+                        [args]="{cmid: <% cmid %>, courseid: <% courseid %>, viewid: CONTENT_OTHERDATA.state.viewid, customfilterid: cf.id}">
+                    <ion-icon name="fas-filter" aria-hidden="true"></ion-icon>
+                    <ion-label>{{ cf.name }}</ion-label>
+                </ion-chip>
+            </div>
+        </ng-container>
         <ng-container *ngIf="CONTENT_OTHERDATA.state.customfilter">
             <ng-container *ngTemplateOutlet="dlxcustomfilter"></ng-container>
         </ng-container>
@@ -375,13 +381,15 @@
                     <ng-container *ngIf="cf.id === part.customfilter && cf.active && CONTENT_OTHERDATA.state.customfilter">
                         <ng-container *ngTemplateOutlet="dlxcustomfilter"></ng-container>
                     </ng-container>
-                    <div *ngIf="cf.id === part.customfilter && !cf.active" class="ion-padding-horizontal">
-                        <ion-button fill="outline" core-site-plugins-new-content [samePage]="true"
-                                [args]="{cmid: <% cmid %>, courseid: <% courseid %>, viewid: CONTENT_OTHERDATA.state.viewid, customfilterid: cf.id}">
-                            <ion-icon name="fas-filter" slot="start" aria-hidden="true"></ion-icon>
-                            {{ cf.name }}
-                        </ion-button>
-                    </div>
+                    <ng-container *ngIf="cf.id === part.customfilter && !cf.active">
+                        <div class="ion-padding-horizontal">
+                            <ion-button fill="outline" core-site-plugins-new-content [samePage]="true"
+                                    [args]="{cmid: <% cmid %>, courseid: <% courseid %>, viewid: CONTENT_OTHERDATA.state.viewid, customfilterid: cf.id}">
+                                <ion-icon name="fas-filter" slot="start" aria-hidden="true"></ion-icon>
+                                {{ cf.name }}
+                            </ion-button>
+                        </div>
+                    </ng-container>
                 </ng-container>
             </ng-container>
             <ng-container *ngIf="part.entries">
