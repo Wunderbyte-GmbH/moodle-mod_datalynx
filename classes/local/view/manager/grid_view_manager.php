@@ -137,7 +137,7 @@ class grid_view_manager extends view_manager {
                 'entryhtml' => $entryhtml,
                 // The browser template lists the fields only when there is no entry html, so do not
                 // render every field of the instance for entries that have it.
-                'fields' => $entryhtml === '' ? $this->build_field_values($fields, $entry) : [],
+                'fields' => $entryhtml === '' ? $this->build_field_values($view, $fields, $entry) : [],
                 'edithtml' => $useentryhtml ? '' : $this->render_field($entryfield, $entry, '##edit##', $actionoptions),
                 'deletehtml' => $useentryhtml ? '' : $this->render_field($entryfield, $entry, '##delete##', $actionoptions),
                 'hasactions' => !$useentryhtml && $manageable,
@@ -150,21 +150,26 @@ class grid_view_manager extends view_manager {
     /**
      * Build the structured field payload for one entry.
      *
+     * @param base $view
      * @param array $fields
      * @param stdClass $entry
      * @return array
      */
-    protected function build_field_values(array $fields, stdClass $entry): array {
+    protected function build_field_values(base $view, array $fields, stdClass $entry): array {
         $values = [];
 
         foreach ($fields as $field) {
             if (!self::is_content_field($field)) {
                 continue;
             }
+            $tag = $this->field_tag($view, $field, $entry);
+            if ($tag === null) {
+                continue;
+            }
             $values[] = [
                 'name' => format_string($field->field->name),
                 'size' => 3,
-                'valuehtml' => $this->render_field($field, $entry),
+                'valuehtml' => $this->render_field($field, $entry, $tag),
             ];
         }
 

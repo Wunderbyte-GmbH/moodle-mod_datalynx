@@ -493,8 +493,10 @@ class datalynx_preset_manager {
         $folder = 'tmp-' . $this->dlx->context->id . '-' . time();
         $backuptempdir = make_temp_directory("backup/$folder");
         $zipper = get_file_packer('application/x-gzip');
-        $fs = get_file_storage();
-        $file = $fs->get_file_by_id($userpreset);
+        $file = $this->get_preset_file((int) $userpreset, [self::PRESET_COURSEAREA, self::PRESET_SITEAREA]);
+        if (!$file) {
+            throw new moodle_exception('invalidrecord', 'error', '', 'files');
+        }
         $file->extract_to_pathname($zipper, $backuptempdir);
 
         require_once("$CFG->dirroot/backup/util/includes/restore_includes.php");
@@ -655,10 +657,45 @@ class datalynx_preset_manager {
         $filerecord->filearea = self::PRESET_SITEAREA;
         $filerecord->filepath = '/';
 
+        // Only presets of this course can be shared, never another file of the site.
         foreach (explode(',', $presetids) as $pid) {
-            $fs->create_file_from_storedfile($filerecord, $pid);
+            if ($file = $this->get_preset_file((int) $pid, [self::PRESET_COURSEAREA])) {
+                $fs->create_file_from_storedfile($filerecord, $file);
+            }
         }
         return true;
+    }
+
+    /**
+     * A preset file the user may use: a file in the presets of this course or in the site presets
+     * that the presets list offers to the user (their own, or all with mod/datalynx:presetsviewall).
+     *
+     * @param int $fileid
+     * @param string[] $areas the preset areas to accept (PRESET_COURSEAREA, PRESET_SITEAREA)
+     * @return stored_file|null
+     */
+    public function get_preset_file(int $fileid, array $areas): ?stored_file {
+        global $USER;
+
+        if ($fileid <= 0) {
+            return null;
+        }
+        $file = get_file_storage()->get_file_by_id($fileid);
+        if (!$file || $file->is_directory() || $file->get_component() !== 'mod_datalynx') {
+            return null;
+        }
+        $contexts = [
+            self::PRESET_COURSEAREA => (int) context_course::instance($this->dlx->course->id)->id,
+            self::PRESET_SITEAREA => (int) self::PRESET_SITECONTEXT,
+        ];
+        $area = $file->get_filearea();
+        if (!in_array($area, $areas, true) || !isset($contexts[$area]) || (int) $file->get_contextid() !== $contexts[$area]) {
+            return null;
+        }
+        if ($file->get_userid() != $USER->id && !has_capability('mod/datalynx:presetsviewall', $this->dlx->context)) {
+            return null;
+        }
+        return $file;
     }
 
     /**

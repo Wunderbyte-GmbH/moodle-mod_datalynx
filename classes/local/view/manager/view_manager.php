@@ -39,6 +39,9 @@ abstract class view_manager {
     /** @var string[] Filter options a view that forces its filter does not take from a client. */
     const FORCED_FILTER_OPTIONS = ['filterid', 'search', 'customsearch', 'customsort'];
 
+    /** @var array Per instance id: field id => the tags of the field in all views of the instance. */
+    private array $instancefieldtags = [];
+
     /**
      * The view type this manager handles.
      *
@@ -217,6 +220,67 @@ abstract class view_manager {
         $options += ['edit' => false, 'manage' => false];
 
         return self::definition_html($field->get_definitions([$tag], $entry, $options), $tag);
+    }
+
+    /**
+     * The tag a payload renders a field of an entry with, or null when the user may not see it.
+     *
+     * When the view's template uses the field, its behaviors decide: the field is shown with the
+     * behavior of the first of its tags that is visible to the user for this entry, and left out
+     * if none is. Otherwise (a payload that lists fields the template does not name) the field is
+     * left out if any view of the instance shows it with a behavior that hides it from the user.
+     * The tag keeps only the behavior: formats and layouts of the template are not applied, so the
+     * value renders as the payload always rendered it.
+     *
+     * @param base $view
+     * @param object $field
+     * @param stdClass $entry
+     * @return string|null
+     */
+    public function field_tag(base $view, object $field, stdClass $entry): ?string {
+        $fieldid = $field->field->id;
+        $name = $field->field->name;
+        $viewtags = $view->get__patterns('field')[$fieldid] ?? [];
+        foreach ($viewtags as $tag) {
+            [$options] = $field->renderer()->resolve_render_options($tag, $entry);
+            if (!empty($options['visible'])) {
+                $behavior = preg_match('/^\[\[[^|\]]*\|([^|\]]+)/', $tag, $m) ? $m[1] : '';
+                return base::FIELD_TAG_OPEN . $name . ($behavior !== '' ? "|$behavior" : '') . base::FIELD_TAG_CLOSE;
+            }
+        }
+        if ($viewtags) {
+            return null;
+        }
+        foreach ($this->instance_field_tags($view->get_dlx())[$fieldid] ?? [] as $tag) {
+            [$options] = $field->renderer()->resolve_render_options($tag, $entry);
+            if (empty($options['visible'])) {
+                return null;
+            }
+        }
+        return base::FIELD_TAG_OPEN . $name . base::FIELD_TAG_CLOSE;
+    }
+
+    /**
+     * The tags of each field in all views of an instance, hidden views included.
+     *
+     * @param datalynx $dlx
+     * @return array field id => tags
+     */
+    private function instance_field_tags(datalynx $dlx): array {
+        global $DB;
+
+        $dataid = $dlx->id();
+        if (!isset($this->instancefieldtags[$dataid])) {
+            $tags = [];
+            foreach ($DB->get_records('datalynx_views', ['dataid' => $dataid]) as $record) {
+                $view = $dlx->get_view($record->type, $record, false);
+                foreach ($view->get__patterns('field') ?? [] as $fieldid => $fieldtags) {
+                    $tags[$fieldid] = array_merge($tags[$fieldid] ?? [], array_values((array) $fieldtags));
+                }
+            }
+            $this->instancefieldtags[$dataid] = $tags;
+        }
+        return $this->instancefieldtags[$dataid];
     }
 
     /**

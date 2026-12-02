@@ -4,6 +4,28 @@ mod_datalynx changes
 2026-12-02
 ----------
 
+- Security: importing entries in a CSV view (##import##, importcsv) needs
+  mod/datalynx:manageentries, as on the import page. The import link is
+  shown only to those users. view.php checks mod/datalynx:viewentry before
+  it processes any action of the request.
+- Security: presets are applied and shared only from the preset areas of
+  the course and the site that the presets list offers to the user, never
+  any other file of the site.
+- Security: search criteria reach the SQL only with a negation of '' or
+  NOT and an operator name or comparison sign, wherever they come from:
+  saved filters (also restored from a backup or preset), rule and behavior
+  conditions, the URL and the web services. The time fields compare only
+  with =, < and >.
+- Security: joining the team of an entry (team_subscription, web and app)
+  needs an entry the user can see and a view the user can see that shows
+  the team field with the subscribe option and a behavior visible to the
+  user.
+- Security: global search shows an entry only to users who may see it
+  (drafts, approval, groups, own entries), and indexes only fields that
+  every view shows to students, and only their files.
+- Security: the browse services (tabular and grid views, Moodle App) show
+  a field with the behavior the view's template gives it; a field the
+  template hides from the user is left out (tabular: the cell stays empty).
 - Security: the PDF export no longer takes a file name or destination from
   the request. The name comes from the view's document name, and the PDF
   is only shown in the browser or downloaded, as the view's setting

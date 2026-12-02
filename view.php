@@ -43,9 +43,9 @@ $pageparams = ['js' => true, 'css' => true, 'rss' => true, 'modjs' => true,
 require_login($dlx->data->course, false, $dlx->cm);
 
 $dlx->set_page('view', $pageparams);
-$dlx->set_content();
-
+// Before the content: setting it processes the actions of the request (save, delete, export, import).
 require_capability('mod/datalynx:viewentry', $dlx->context);
+$dlx->set_content();
 
 $headerparams = ['heading' => 'true', 'tab' => 'browse', 'groups' => true, 'urlparams' => $urlparams];
 

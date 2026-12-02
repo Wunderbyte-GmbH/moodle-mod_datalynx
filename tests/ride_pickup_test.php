@@ -76,6 +76,8 @@ final class ride_pickup_test extends advanced_testcase {
             'param10' => json_encode(['limitfield' => $this->ids['seats'], 'approval' => 1,
                 'pickupfield' => $this->ids['route'], 'detourfield' => $this->ids['detour']]),
         ]);
+        // The board offers joining the team (team_subscription checks it).
+        $this->add_mobile_view($this->dlx, 'grid', 'Board', '[[Passagiere:subscribe]]');
         $this->driver = $this->getDataGenerator()->create_and_enrol($course, 'student');
         for ($i = 0; $i < 2; $i++) {
             $this->passengers[] = $this->getDataGenerator()->create_and_enrol($course, 'student');

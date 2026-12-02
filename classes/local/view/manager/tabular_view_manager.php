@@ -174,13 +174,11 @@ class tabular_view_manager extends view_manager {
                     continue;
                 }
 
-                $tag = base::FIELD_TAG_OPEN . $field->field->name . base::FIELD_TAG_CLOSE;
+                // As the view's template shows the field (behavior, layout); empty where it is hidden.
+                $tag = $this->field_tag($view, $field, $entry);
 
                 $cells[] = [
-                    'valuehtml' => self::definition_html(
-                        $field->get_definitions([$tag], $entry, ['edit' => false, 'manage' => false]),
-                        $tag
-                    ),
+                    'valuehtml' => $tag === null ? '' : $this->render_field($field, $entry, $tag),
                     'alignclass' => 'text-left',
                 ];
             }

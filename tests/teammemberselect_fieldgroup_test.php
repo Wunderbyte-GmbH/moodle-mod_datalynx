@@ -84,6 +84,8 @@ final class teammemberselect_fieldgroup_test extends advanced_testcase {
         $this->groupid = $this->add_mobile_field($this->dlx, 'fieldgroup', 'Lines', [
             'param1' => json_encode([(string) $this->ingroup]), 'param2' => '3', 'param3' => '1',
         ]);
+        // A view offers joining both teams (team_subscription checks it).
+        $this->add_mobile_view($this->dlx, 'grid', 'Teams', '[[Lines]] [[Team:subscribe]]');
         $this->dlx = new datalynx($this->dlx->id());
     }
 

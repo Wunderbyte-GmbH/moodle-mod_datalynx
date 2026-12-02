@@ -273,6 +273,18 @@ class datalynxfield_behavior {
     }
 
     /**
+     * Whether the behavior shows the field to every user with the given permission, whatever the
+     * entry: no availability conditions, the permission among those it is visible to.
+     *
+     * @param int $permission e.g. datalynx::PERMISSION_STUDENT
+     * @return bool
+     */
+    public function is_visible_to_all_with(int $permission): bool {
+        return !$this->has_conditions()
+            && in_array($permission, array_map('intval', (array) ($this->visibleto['permissions'] ?? [])), true);
+    }
+
+    /**
      * Checks if user is a teammember of the teammemberselect field allowed to view the field.
      *
      * @param stdClass $entry
@@ -739,7 +751,13 @@ class datalynxfield_behavior {
             return self::$matchcache[$cachekey] = [];
         }
 
-        $search = [$rule['not'] ?? '', $rule['operator'] ?? '', $rule['value'] ?? ''];
+        $search = \mod_datalynx\local\filter\search_criteria::sql_safe(
+            [$rule['not'] ?? '', $rule['operator'] ?? '', $rule['value'] ?? '']
+        );
+        if ($search === null) {
+            // A condition the search refuses matches nothing.
+            return self::$matchcache[$cachekey] = [];
+        }
         $result = $field->get_search_sql($search);
         if (empty($result)) {
             return self::$matchcache[$cachekey] = true;

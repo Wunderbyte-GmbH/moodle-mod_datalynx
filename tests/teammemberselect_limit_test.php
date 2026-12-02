@@ -66,6 +66,8 @@ final class teammemberselect_limit_test extends advanced_testcase {
             'param8' => 1,
             'param10' => json_encode(['limitfield' => $this->seatsid]),
         ]);
+        // The board offers joining the team (team_subscription checks it).
+        $this->add_mobile_view($this->dlx, 'grid', 'Board', '[[Passagiere:subscribe]]');
         for ($i = 0; $i < 4; $i++) {
             $this->students[] = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
         }

@@ -489,6 +489,10 @@ third way in, give it a ride type of its own on the form.
 `mod/datalynx:teamsubscribe` is the one people forget. Without it the seat control does
 nothing, with no visible explanation.
 
+A seat can only be claimed on a ride the passenger can see, through a view they can see that shows
+the passengers field with the subscribe option (`[[Passagiere:subscribe]]` or a field format with
+"Subscribe"), as the board does. The server checks this on every request, also from the app.
+
 See [Permissions](user_guide_permissions.md) for the full picture.
 
 ---

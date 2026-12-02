@@ -146,14 +146,17 @@ class field extends datalynxfield_no_content {
         $varcharcontent = $this->get_sql_compare_text();
         $params = [];
 
-        if ($operator != 'BETWEEN') {
-            if (!$operator || $operator == 'LIKE') {
+        if ($operator !== 'BETWEEN') {
+            // Only the comparisons the field offers reach the SQL; anything else compares for equality.
+            if (!in_array($operator, ['=', '<', '>'], true)) {
                 $operator = '=';
             }
+            $not = $not ? 'NOT' : '';
             $params[$namefrom] = $from;
             return [" $not $varcharcontent $operator :$namefrom ", $params, false,
             ];
         } else {
+            $not = $not ? 'NOT' : '';
             $params[$namefrom] = $from;
             $params[$nameto] = $to;
             return [" ($not $varcharcontent >= :$namefrom AND $varcharcontent <= :$nameto) ",

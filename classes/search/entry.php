@@ -34,6 +34,10 @@ use core_search\manager;
 use dml_exception;
 use dml_missing_record_exception;
 use moodle_recordset;
+use mod_datalynx\datalynx;
+use mod_datalynx\local\datalynx_entries;
+use mod_datalynx\local\field\datalynxfield_behavior;
+use mod_datalynx\local\filter\datalynx_filter;
 use moodle_url;
 use stdClass;
 
@@ -49,6 +53,11 @@ class entry extends base_mod {
      * @var array Cache of datalynx entries.
      */
     protected array $entriesdata = [];
+
+    /**
+     * @var array Cache of the indexable field ids per datalynx id.
+     */
+    protected array $indexablefields = [];
 
     /**
      * Returns a recordset with all required entry information.
@@ -166,7 +175,57 @@ class entry extends base_mod {
             return manager::ACCESS_DENIED;
         }
 
+        // The entry as the user may see it: drafts, approval, groups and "own entries only" apply as
+        // in every list of entries.
+        $dlx = new datalynx((int) $entry->dataid);
+        $filter = new datalynx_filter((object) ['dataid' => $dlx->id(), 'eids' => (string) (int) $id]);
+        $visible = (new datalynx_entries($dlx, $filter))->get_entries(['filter' => $filter])->entries;
+        if (empty($visible[(int) $id])) {
+            return manager::ACCESS_DENIED;
+        }
+
         return manager::ACCESS_GRANTED;
+    }
+
+    /**
+     * The fields whose content may be indexed: fields that every view shows to all students.
+     *
+     * Search results show the indexed text to everyone who may see the entry. A field that a view
+     * hides from students with a behavior (or shows only under conditions), and a field that no
+     * view shows, is not indexed.
+     *
+     * @param int $dataid
+     * @return int[] field ids
+     */
+    protected function indexable_fieldids(int $dataid): array {
+        global $DB;
+
+        if (isset($this->indexablefields[$dataid])) {
+            return $this->indexablefields[$dataid];
+        }
+        $dlx = new datalynx($dataid);
+        $shown = [];
+        $hidden = [];
+        foreach ($DB->get_records('datalynx_views', ['dataid' => $dataid]) as $record) {
+            $view = $dlx->get_view($record->type, $record, false);
+            foreach ($view->get__patterns('field') ?? [] as $fieldid => $tags) {
+                if (!is_numeric($fieldid)) {
+                    continue;
+                }
+                foreach ($tags as $tag) {
+                    $behaviorname = preg_match('/^\[\[[^|\]]+\|([^|\]]+)/', $tag, $m) ? $m[1] : '';
+                    $behavior = $behaviorname !== ''
+                        ? $dlx->get_behavior_by_name($behaviorname)
+                        : datalynxfield_behavior::get_default_behavior($dlx);
+                    if ($behavior && $behavior->is_visible_to_all_with(datalynx::PERMISSION_STUDENT)) {
+                        $shown[(int) $fieldid] = (int) $fieldid;
+                    } else {
+                        $hidden[(int) $fieldid] = (int) $fieldid;
+                    }
+                }
+            }
+        }
+        return $this->indexablefields[$dataid] = array_values(array_diff_key($shown, $hidden));
     }
 
     // Important for moodle 3.3 support.
@@ -239,10 +298,11 @@ class entry extends base_mod {
 
         $contents = $DB->get_records_sql($sql, ['entryid' => $entry->id]);
         $filteredcontents = [];
+        $indexable = $this->indexable_fieldids((int) $entry->dataid);
 
-        // Filter invalid fieldtypes.
+        // Filter invalid fieldtypes and fields not shown to everyone who sees the entry.
         foreach ($contents as $content) {
-            if (in_array($content->fieldtype, $validfieldtypes)) {
+            if (in_array($content->fieldtype, $validfieldtypes) && in_array((int) $content->fieldid, $indexable, true)) {
                 $filteredcontents[] = $content;
             }
         }
@@ -300,9 +360,23 @@ class entry extends base_mod {
         // Get the files and attach them.
         $fs = get_file_storage();
 
-        $files = $fs->get_area_files($context->id, 'mod_datalynx', 'content', $entryid);
-        foreach ($files as $file) {
-            $doc->add_stored_file($file);
+        // The files of the entry's file fields that may be indexed: their item id is the content id.
+        global $DB;
+        $indexable = $this->indexable_fieldids((int) $entry->dataid);
+        if (!$indexable) {
+            return;
+        }
+        [$insql, $params] = $DB->get_in_or_equal($indexable, SQL_PARAMS_NAMED, 'fid');
+        $contentids = $DB->get_fieldset_select(
+            'datalynx_contents',
+            'id',
+            "entryid = :entryid AND fieldid $insql",
+            ['entryid' => $entryid] + $params
+        );
+        foreach ($contentids as $contentid) {
+            foreach ($fs->get_area_files($context->id, 'mod_datalynx', 'content', $contentid, 'filename', false) as $file) {
+                $doc->add_stored_file($file);
+            }
         }
     }
 }

@@ -177,8 +177,10 @@ class view extends base {
             $this->process_export($exportcsv);
         }
 
-        // Proces csv import request.
-        if (optional_param('importcsv', 0, PARAM_INT)) {
+        // Proces csv import request: only for users who may manage all entries, as on the import
+        // page. An import writes the columns straight into entries, without the behaviors and the
+        // checks of the entry form.
+        if (optional_param('importcsv', 0, PARAM_INT) && self::can_import($this->dlx)) {
             $this->process_import();
         }
     }
@@ -475,6 +477,7 @@ class view extends base {
      * @return ?bool
      */
     public function process_import(): ?bool {
+        require_capability('mod/datalynx:manageentries', $this->dlx->context);
         $mform = $this->get_import_form();
 
         if ($mform->is_cancelled()) {
@@ -538,6 +541,16 @@ class view extends base {
                 $this->showimportform = true;
             }
         }
+    }
+
+    /**
+     * Whether the current user may import entries from a CSV file.
+     *
+     * @param \mod_datalynx\datalynx $dlx
+     * @return bool
+     */
+    public static function can_import(\mod_datalynx\datalynx $dlx): bool {
+        return has_capability('mod/datalynx:manageentries', $dlx->context);
     }
 
     /**

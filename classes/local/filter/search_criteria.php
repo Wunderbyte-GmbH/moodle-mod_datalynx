@@ -111,6 +111,40 @@ final class search_criteria {
     }
 
     /**
+     * A criterion whose negation and operator are safe to put into SQL, or null.
+     *
+     * The field search methods put the negation and the operator into their SQL as they are. Every
+     * criterion passes here before it reaches a field's get_search_sql(), wherever it comes from:
+     * saved filters (also restored from a backup or preset), rule and behavior conditions, the URL
+     * and the web services. The value is left to the field, which binds it as a parameter.
+     *
+     * @param mixed $criterion [not, operator, value]
+     * @return array|null [not ('' or 'NOT'), operator, value]; null if the criterion is refused
+     */
+    public static function sql_safe($criterion): ?array {
+        if (!is_array($criterion)) {
+            return null;
+        }
+        $not = $criterion[0] ?? '';
+        $operator = $criterion[1] ?? '';
+        $value = $criterion[2] ?? '';
+
+        if ($not === '' || $not === false || $not === 0 || $not === '0') {
+            $not = '';
+        } else if (is_string($not) && strtoupper(trim($not)) === 'NOT') {
+            $not = 'NOT';
+        } else {
+            return null;
+        }
+        // Operator names (LIKE, BETWEEN, ANY_OF, ...) or comparison signs, nothing else.
+        if (!is_string($operator) || !preg_match('/^(?:[A-Za-z_]{0,32}|[<>=!]{1,2})$/', $operator)) {
+            return null;
+        }
+
+        return [$not, $operator, $value];
+    }
+
+    /**
      * Decode and validate custom sort criteria.
      *
      * @param string $json JSON object `{fieldid: direction}`, direction 0 ascending or 1 descending

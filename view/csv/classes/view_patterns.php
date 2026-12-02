@@ -68,6 +68,10 @@ class view_patterns extends datalynxview_patterns {
 
                     break;
                 case '##import##':
+                    if (!$view::can_import($view->get_dlx())) {
+                        $replacements[$tag] = '';
+                        break;
+                    }
                     $actionurl = new \moodle_url($baseurl, ['importcsv' => 1]);
                     $label = \html_writer::tag('span', get_string('import', 'datalynx'));
                     $replacements[$tag] = \html_writer::link(

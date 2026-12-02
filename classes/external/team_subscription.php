@@ -22,6 +22,8 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use datalynxfield_teammemberselect\membership;
+use mod_datalynx\local\datalynx_entries;
+use mod_datalynx\local\filter\datalynx_filter;
 use moodle_exception;
 
 /**
@@ -116,6 +118,12 @@ class team_subscription extends external_api {
                 }
                 require_capability('mod/datalynx:teamsubscribe', $context);
                 if ($action === 'subscribe' || $action === 'request') {
+                    // Joining is offered only where a view the user can see shows the entry with the
+                    // subscribe option of this field, as on the web: the entry must be visible to the
+                    // user (drafts, approval, groups, own entries) and the field too.
+                    if (!self::subscription_offered($dlx, $field, (int) $params['entryid'])) {
+                        throw new moodle_exception('nopermissions', 'error', '', get_string('subscribe', 'datalynx'));
+                    }
                     if (!array_intersect($dlx->get_user_datalynx_permissions($USER->id), (array) $field->admissibleroles)) {
                         return ['success' => false, 'error' => get_string('notadmissible', 'datalynxfield_teammemberselect')];
                     }
@@ -141,6 +149,37 @@ class team_subscription extends external_api {
         }
 
         return ['success' => true, 'status' => $membership->status($userid)];
+    }
+
+    /**
+     * Whether the user can see the entry and a view they can see offers to join its team.
+     *
+     * @param \mod_datalynx\datalynx $dlx
+     * @param object $field the teammemberselect field
+     * @param int $entryid
+     * @return bool
+     */
+    protected static function subscription_offered(\mod_datalynx\datalynx $dlx, object $field, int $entryid): bool {
+        // The entry as the user may see it: the same restrictions as any list of entries.
+        $filter = new datalynx_filter((object) ['dataid' => $dlx->id(), 'eids' => (string) $entryid]);
+        $entry = (new datalynx_entries($dlx, $filter))->get_entries(['filter' => $filter])->entries[$entryid] ?? null;
+        if (!$entry) {
+            return false;
+        }
+
+        $fieldid = $field->field->id;
+        foreach ($dlx->get_view_records() as $record) {
+            $view = $dlx->get_view($record->type, $record, false);
+            foreach ($view->get__patterns('field')[$fieldid] ?? [] as $tag) {
+                [$options] = $field->renderer()->resolve_render_options($tag, $entry);
+                $format = $options['field_format'] ?? null;
+                $subscribe = $format ? !empty($format->get_settings()['subscribe']) : !empty($options['subscribe']);
+                if ($subscribe && !empty($options['visible'])) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

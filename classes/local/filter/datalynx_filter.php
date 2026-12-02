@@ -241,6 +241,10 @@ class datalynx_filter {
                 // Add AND search clauses.
                 if (!empty($searchfield['AND'])) {
                     foreach ($searchfield['AND'] as $option) {
+                        if (($option = search_criteria::sql_safe($option)) === null) {
+                            debugging("Search criterion of field '$fieldid' refused.", DEBUG_DEVELOPER);
+                            continue;
+                        }
                         if ($fieldsqloptions = $field->get_search_sql($option)) {
                             [$fieldsql, $fieldparams, $fromcontent] = $fieldsqloptions;
                             if ($fieldsql) {
@@ -271,6 +275,10 @@ class datalynx_filter {
                 // Add OR search clause.
                 if (!empty($searchfield['OR'])) {
                     foreach ($searchfield['OR'] as $option) {
+                        if (($option = search_criteria::sql_safe($option)) === null) {
+                            debugging("Search criterion of field '$fieldid' refused.", DEBUG_DEVELOPER);
+                            continue;
+                        }
                         if ($fieldsqloptions = $field->get_search_sql($option)) {
                             [$fieldsql, $fieldparams, $fromcontent] = $fieldsqloptions;
                             // A criterion that resolves to nothing yields an empty fragment (a NOT

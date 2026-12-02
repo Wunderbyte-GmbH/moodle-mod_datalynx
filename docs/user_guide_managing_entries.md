@@ -101,6 +101,10 @@ Common bulk operations include:
 
 ## Import entries
 
+Importing needs the capability `mod/datalynx:manageentries` (teachers and managers by default).
+An import writes the columns of the file straight into the entries, without the behaviors and the
+checks of the entry form, so the `##import##` link of a CSV view is shown only to those users.
+
 1. Open a view or action area with import enabled.
 2. Click the import action.
 3. Upload your file in the required format.

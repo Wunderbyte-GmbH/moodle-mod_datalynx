@@ -396,7 +396,7 @@ final class entries_payload_builder {
         $entries = [];
 
         foreach ($records as $record) {
-            $fields = $this->build_field_values($manager, $shown, $record);
+            $fields = $this->build_field_values($manager, $view, $shown, $record);
             $record->baseurl = $view->get_navigationurl();
             $parts = $usetemplate
                 ? $links->parts($view->render_entry_html($record, ['edit' => false, 'manage' => false] + $links->render_options()))
@@ -444,14 +444,20 @@ final class entries_payload_builder {
      * layouts apply exactly as on the web.
      *
      * @param view_manager $manager
+     * @param base $view
      * @param array $fields
      * @param stdClass $entry
      * @return array
      */
-    private function build_field_values(view_manager $manager, array $fields, stdClass $entry): array {
+    private function build_field_values(view_manager $manager, base $view, array $fields, stdClass $entry): array {
         $values = [];
         foreach ($fields as $field) {
-            $html = html_sanitiser::for_app($manager->render_field($field, $entry, null, ['app' => true]));
+            // As the view's template shows the field (behavior, layout); left out where it is hidden.
+            $tag = $manager->field_tag($view, $field, $entry);
+            if ($tag === null) {
+                continue;
+            }
+            $html = html_sanitiser::for_app($manager->render_field($field, $entry, $tag, ['app' => true]));
             $text = trim(html_to_text($html, 0, false));
             if ($text === '' && !str_contains($html, '<img')) {
                 continue;
