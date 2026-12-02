@@ -1,6 +1,34 @@
 mod_datalynx changes
 ====================
 
+2026-12-01
+----------
+
+- Custom filters (#345): a custom filter only narrows the filter of the
+  view. The base is the saved filter chosen in the filter menu, else the
+  view filter, else the default filter of the instance; the search is
+  combined with it by AND, on the web (form, URL and entries loaded by
+  AJAX) and in the Moodle App. Choices the base already makes (single and
+  multiple choice, approval, status, author, full-text search) are shown
+  as fixed text and ignore input; other fields stay open and both
+  criteria must hold. The custom filter's sort comes first.
+  - Custom filters are now shown and applied also on views that force
+    their filter or have a list of permitted filters. Switching to another
+    saved filter stays blocked there. On a forced view the URL carries
+    only the open fields of the active custom filter.
+  - Behaviour change: a view whose custom filter widened the view filter
+    (with "Allow all filters") now finds fewer entries. To search all
+    entries, the view needs no view filter.
+  - The URL search (usearch) is JSON now; old links still work.
+  - Moodle App: the custom filter form sits where ##customfilter:…## is in
+    the view template and is open from the start; route searches suggest
+    addresses while typing.
+  - Ride-sharing board: "Fahrt suchen" no longer needs "Allow all
+    filters"; the ride type is fixed to offers. An address typed on the
+    web without picking a suggestion is looked up as in the app.
+  - Docs: views guide ("Custom filters and the view's filter"), Moodle
+    App, ride-sharing, itinerary field and managing entries guides.
+
 2026-11-30
 ----------
 
