@@ -90,6 +90,44 @@ final class pdf_view_settings_test extends advanced_testcase {
     }
 
     /**
+     * The export only shows or downloads the PDF: destinations that write a file on the server are
+     * never used, also not when older settings hold them.
+     */
+    public function test_output_destination_is_inline_or_download(): void {
+        $this->assertSame('D', \datalynxview_pdf\view::output_destination('D'));
+        foreach (['I', 'F', 'FI', 'FD', 'S', 'E', 'f', '', null] as $setting) {
+            $this->assertSame('I', \datalynxview_pdf\view::output_destination($setting));
+        }
+    }
+
+    /**
+     * The file name comes from the view settings; a name or destination in the request is ignored.
+     */
+    public function test_request_cannot_set_document_name(): void {
+        global $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [, $dlx] = $this->create_mobile_instance();
+        $titleid = $this->add_mobile_field($dlx, 'text', 'Title');
+        $viewid = $this->add_mobile_view($dlx, 'pdf', 'PDF', '<p>[[Title]]</p>', [
+            'param1' => base64_encode(serialize((object) ['docname' => 'Antrag', 'destination' => 'D'])),
+        ]);
+        $view = $dlx->get_view('pdf', $viewid, false);
+        $entryid = $this->add_mobile_entry($dlx, (int) $USER->id, [$titleid => 'My application']);
+
+        $_GET['docname'] = '../../../config.php';
+        $_GET['dest'] = 'F';
+        try {
+            [$filename, $content] = $view->get_entry_pdf($entryid);
+        } finally {
+            unset($_GET['docname'], $_GET['dest']);
+        }
+
+        $this->assertSame('Antrag.pdf', $filename);
+        $this->assertStringStartsWith('%PDF', $content);
+    }
+
+    /**
      * Create a PDF view with the given stored settings.
      *
      * @param string $param1

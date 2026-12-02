@@ -577,6 +577,32 @@ function datalynx_get_file_info(
 }
 
 /**
+ * Whether a file of an entry (file and picture fields) must be sent as a download.
+ *
+ * Students upload these files. A file shown in the browser runs on the site's origin, so only
+ * types the browser cannot run as a page are shown inline: images except SVG, PDF, audio and
+ * video. HTML, SVG, XML, text and everything else are downloaded.
+ *
+ * @param stored_file $file
+ * @return bool true to force the download
+ */
+function datalynx_content_file_forcedownload(stored_file $file): bool {
+    $mimetype = $file->get_mimetype() ?: '';
+    if (file_is_svg_image_from_mimetype($mimetype)) {
+        return true;
+    }
+    if ($mimetype === 'application/pdf') {
+        return false;
+    }
+    foreach (['image/', 'audio/', 'video/'] as $prefix) {
+        if (strpos($mimetype, $prefix) === 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * Serves the datalynx attachments.
  * Implements needed access control ;-)
  *
@@ -688,8 +714,9 @@ function mod_datalynx_pluginfile($course, $cm, $context, $filearea, $args, $forc
                 return false;
             }
         }
-        // Finally send the file.
-        send_stored_file($file, 0, 0, false); // Download MUST be forced - security!
+        // Finally send the file. Only images, PDF, audio and video are shown in the browser:
+        // anything else, HTML above all, would run in the viewer's session on this site.
+        send_stored_file($file, 0, 0, datalynx_content_file_forcedownload($file));
     }
 
     // VIEW TEMPLATE files.

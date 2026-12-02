@@ -1,6 +1,19 @@
 mod_datalynx changes
 ====================
 
+2026-12-02
+----------
+
+- Security: the PDF export no longer takes a file name or destination from
+  the request. The name comes from the view's document name, and the PDF
+  is only shown in the browser or downloaded, as the view's setting
+  "Destination" says. Older settings that saved to a server file are
+  treated as "Send to browser".
+- Security: files of entries (file and picture fields) open in the browser
+  only when they are images (not SVG), PDF, audio or video. All other files,
+  e.g. HTML, SVG, XML or text, are downloaded, so an uploaded file cannot
+  run scripts in the session of the person who opens it.
+
 2026-12-01
 ----------
 

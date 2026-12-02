@@ -51,7 +51,7 @@ For most first deployments, begin with:
 | **Time** | Date/time values | Event start time |
 | **Schedule** | One date, or a weekday pattern with a time and a period | "Every Monday 18:00, until January" |
 | **Duration** | Length values | Session duration |
-| **File** | File uploads | Attachments or documents |
+| **File** | File uploads. Images, PDF, audio and video open in the browser; all other files (e.g. HTML, SVG, text, Office) are downloaded | Attachments or documents |
 | **Media files** | Image/media-based evidence | Portfolio screenshots |
 | **Url** | External links | Evidence URL |
 | **Select** | One option from list | Status |

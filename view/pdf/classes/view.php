@@ -252,11 +252,24 @@ class view extends base {
             return;
         }
         [$documentname, $pdf] = $built;
-        $destination = optional_param('dest', $this->settings->destination, PARAM_ALPHA);
-        $pdf->Output("$documentname", $destination);
+        $pdf->Output($documentname, self::output_destination($this->settings->destination ?? null));
         $this->remove_tmpfiles();
 
         exit();
+    }
+
+    /**
+     * The TCPDF destination of an export: shown in the browser or downloaded.
+     *
+     * The export only ever sends the PDF to the browser. Destinations that save a file on the
+     * server (F, FI, FD) or return the content (S, E) are never used, also not when older
+     * settings hold them.
+     *
+     * @param string|null $setting the destination stored in the view settings
+     * @return string 'D' (download) or 'I' (inline)
+     */
+    public static function output_destination(?string $setting): string {
+        return $setting === 'D' ? 'D' : 'I';
     }
 
     /**
@@ -434,7 +447,8 @@ class view extends base {
         // Set document signature.
         $this->set_signature($pdf);
 
-        $documentname = optional_param('docname', $this->get_documentname($settings->docname), PARAM_TEXT);
+        // The name comes from the view settings only, never from the request.
+        $documentname = $this->get_documentname($settings->docname);
 
         return [$documentname, $pdf];
     }
