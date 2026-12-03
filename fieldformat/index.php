@@ -69,7 +69,7 @@ navigation_node::override_active_url(
 // Process delete action.
 if ($deleteid && confirm_sesskey()) {
     try {
-        \mod_datalynx\local\field_format\manager::delete_format($deleteid);
+        \mod_datalynx\local\field_format\manager::delete_format($deleteid, $dlx->id());
         redirect(new moodle_url('/mod/datalynx/fieldformat/index.php', ['d' => $dlx->id()]));
     } catch (\moodle_exception $e) {
         $dlx->notifications['bad'][] = $e->getMessage();

@@ -182,6 +182,31 @@ class datalynx_filter_manager {
     }
 
     /**
+     * Load the records with the given ids that belong to one datalynx instance.
+     *
+     * Ids of other instances are left out, so a management page of one instance
+     * cannot change or delete the configuration of another.
+     *
+     * @param string $table datalynx_filters or datalynx_customfilters
+     * @param int $dataid The datalynx instance id.
+     * @param string|int|array $ids Comma-separated ids, one id or an array of ids.
+     * @return array Records keyed by id.
+     */
+    public static function get_instance_records(string $table, int $dataid, $ids): array {
+        global $DB;
+        if (!is_array($ids)) {
+            $ids = explode(',', (string) $ids);
+        }
+        $ids = array_filter(array_map('intval', $ids));
+        if (!$ids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
+        $params['dataid'] = $dataid;
+        return $DB->get_records_select($table, "dataid = :dataid AND id $insql", $params);
+    }
+
+    /**
      * Processes a filter management action (add, update, delete, duplicate) on the given filter ids.
      *
      * @param string $action
@@ -200,7 +225,8 @@ class datalynx_filter_manager {
             // Don't need record from database for filter form submission.
             if ($fids) {
                 // Some filters are specified for action.
-                $filters = $DB->get_records_select('datalynx_filters', "id IN ($fids)");
+                // Only filters of this instance.
+                $filters = self::get_instance_records('datalynx_filters', $dlx->id(), $fids);
             } else {
                 if ($action == 'update') {
                     $filters[] = $this->get_filter_from_id(self::BLANK_FILTER);

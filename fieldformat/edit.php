@@ -36,7 +36,7 @@ require_capability('mod/datalynx:managetemplates', $dlx->context);
 
 $format = null;
 if ($id) {
-    $format = \mod_datalynx\local\field_format\manager::get_format_by_id($id);
+    $format = \mod_datalynx\local\field_format\manager::get_format_by_id($id, $dlx->id());
     if (!$format) {
         throw new moodle_exception('invalidformat', 'mod_datalynx');
     }
@@ -64,7 +64,7 @@ if ($mform->is_cancelled()) {
     if ($id) {
         $record->id = $id;
     }
-    $record->dataid = $data->d;
+    $record->dataid = $dlx->id();
     $record->name = $data->name;
     $record->fieldtype = $data->fieldtype;
 

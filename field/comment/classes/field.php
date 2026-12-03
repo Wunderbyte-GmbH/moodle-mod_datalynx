@@ -91,12 +91,16 @@ class field extends datalynxfield_no_content {
     public function permissions($params): array {
         global $USER;
 
+        $context = $this->dlx->context;
+        if (has_capability('mod/datalynx:managecomments', $context)) {
+            return ['post' => true, 'view' => true];
+        }
         if (
-            has_capability('mod/datalynx:managecomments', $this->dlx->context) ||
-                ($params->commentarea == 'activity' && $params->itemid == $USER->id) ||
+            ($params->commentarea == 'activity' && $params->itemid == $USER->id) ||
                 ($params->commentarea == 'entry')
         ) {
-            return ['post' => true, 'view' => true];
+            // Posting needs the comment capability; which entries are reachable is checked in validation().
+            return ['post' => has_capability('mod/datalynx:comment', $context), 'view' => true];
         }
         return ['post' => false, 'view' => false];
     }
@@ -129,6 +133,14 @@ class field extends datalynxfield_no_content {
             throw new \comment_exception('invalidcommentarea');
         }
 
+        // Entry comments belong to an entry of this instance.
+        if ($params->commentarea == 'entry') {
+            $entrydataid = $DB->get_field('datalynx_entries', 'dataid', ['id' => $params->itemid]);
+            if (!$entrydataid || (int) $entrydataid !== (int) $this->dlx->id()) {
+                throw new \comment_exception('invalidcommentitemid');
+            }
+        }
+
         // Validation for non-comment-managers.
         if (!has_capability('mod/datalynx:managecomments', $this->dlx->context)) {
             // Non-comment-managers can add/view comments on their own entries.
@@ -158,6 +170,11 @@ class field extends datalynxfield_no_content {
                             throw new \comment_exception('notmemberofgroup');
                         }
                     }
+                }
+
+                // The entry must be one the user can see (drafts, approval, own entries only).
+                if (!\mod_datalynx\local\datalynx_entries::is_entry_visible($this->dlx, (int) $entry->id)) {
+                    throw new \comment_exception('invalidcommentitemid');
                 }
             }
         }

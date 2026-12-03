@@ -76,7 +76,7 @@ final class comment_field_renderer_test extends advanced_testcase {
      * @covers \datalynxfield_comment\renderer::replacements
      */
     public function test_app_shows_comment_count_instead_of_widget(): void {
-        global $PAGE;
+        global $DB, $PAGE, $USER;
 
         $course = $this->getDataGenerator()->create_course();
         $instance = $this->getDataGenerator()->create_module('datalynx', ['course' => $course->id]);
@@ -84,7 +84,11 @@ final class comment_field_renderer_test extends advanced_testcase {
         $fieldrecord = comment_field::get_field_objects($dlx->id())[comment_field::_COMMENT];
         $renderer = (new comment_field($dlx, $fieldrecord))->renderer();
         $PAGE = new moodle_page();
-        $entry = (object) ['id' => 42];
+        // Comments are validated against a real entry of the instance.
+        $entry = (object) ['id' => (int) $DB->insert_record('datalynx_entries', (object) [
+            'dataid' => $dlx->id(), 'userid' => $USER->id, 'groupid' => 0, 'approved' => 1, 'status' => 0,
+            'timecreated' => time(), 'timemodified' => time(),
+        ])];
 
         $app = $renderer->replacements(['##comments##', '##comments:add##'], $entry, ['pagecontrols' => false]);
         foreach ($app as $replacement) {

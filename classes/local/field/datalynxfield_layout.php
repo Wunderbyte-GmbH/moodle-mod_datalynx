@@ -340,8 +340,10 @@ class datalynxfield_layout {
     public static function update_renderer($formdata): int|string {
         global $DB;
         $formdata->dataid = $formdata->d;
+        // The record must already belong to the instance the form was submitted for.
+        $oldname = $DB->get_field('datalynx_renderers', 'name', ['id' => $formdata->id, 'dataid' => $formdata->dataid], MUST_EXIST);
         // When name is altered we have to replace patterns.
-        if ((string) $DB->get_field('datalynx_renderers', 'name', ['id' => $formdata->id]) !== (string) $formdata->name) {
+        if ((string) $oldname !== (string) $formdata->name) {
             self::update_render_pattern($formdata->id, $formdata->name);
         }
         $DB->update_record('datalynx_renderers', $formdata);

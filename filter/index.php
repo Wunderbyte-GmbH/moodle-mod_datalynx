@@ -85,7 +85,7 @@ if ($urlparams->update && confirm_sesskey()) {
                     // Set filter to default.
                     if ($urlparams->default == -1) {
                         $dlx->set_default_filter(); // Reset.
-                    } else {
+                    } else if ($DB->record_exists('datalynx_filters', ['id' => $urlparams->default, 'dataid' => $dlx->id()])) {
                         $dlx->set_default_filter($urlparams->default);
                     }
                 }

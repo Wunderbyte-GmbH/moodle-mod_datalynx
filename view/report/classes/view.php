@@ -548,10 +548,12 @@ class view extends base {
      * @return array
      */
     protected function export_report_user(stdClass $user): array {
+        $email = !empty($user->email) && \mod_datalynx\local\user_identity::can_see('email', $user, $this->dlx->context)
+            ? $user->email : '';
         return [
             'fullname' => fullname($user),
-            'email' => !empty($user->email) ? $user->email : '',
-            'hasemail' => !empty($user->email),
+            'email' => $email,
+            'hasemail' => $email !== '',
         ];
     }
 

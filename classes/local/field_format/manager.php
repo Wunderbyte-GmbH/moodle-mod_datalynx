@@ -75,11 +75,16 @@ class manager {
      * Get a specific field format by its database record ID.
      *
      * @param int $formatid The database ID of the format.
+     * @param int|null $datalynxid When given, the format must belong to this instance.
      * @return base|null The format instance or null if not found.
      */
-    public static function get_format_by_id(int $formatid): ?base {
+    public static function get_format_by_id(int $formatid, ?int $datalynxid = null): ?base {
         global $DB;
-        $record = $DB->get_record('datalynx_field_formats', ['id' => $formatid]);
+        $conditions = ['id' => $formatid];
+        if ($datalynxid !== null) {
+            $conditions['dataid'] = $datalynxid;
+        }
+        $record = $DB->get_record('datalynx_field_formats', $conditions);
         if ($record) {
             return self::get_format_instance($record);
         }
@@ -122,7 +127,13 @@ class manager {
             definition_cache::invalidate((int) $record->dataid);
             return $id;
         } else {
-            $oldname = $DB->get_field('datalynx_field_formats', 'name', ['id' => $record->id]);
+            // The record must already belong to the instance it is saved for.
+            $oldname = $DB->get_field(
+                'datalynx_field_formats',
+                'name',
+                ['id' => $record->id, 'dataid' => $record->dataid],
+                MUST_EXIST
+            );
             if ($oldname !== $record->name) {
                 $dlx = new \mod_datalynx\datalynx($record->dataid);
                 $dlx->replace_format_in_views($oldname, $record->name);
@@ -138,14 +149,15 @@ class manager {
      * Delete a field format after verifying it is not referenced in any view templates.
      *
      * @param int $formatid The format ID to delete.
+     * @param int|null $datalynxid When given, the format must belong to this instance.
      * @return bool True on success.
      * @throws \moodle_exception If the format is currently in use in views.
      */
-    public static function delete_format(int $formatid): bool {
+    public static function delete_format(int $formatid, ?int $datalynxid = null): bool {
         global $DB;
         self::$instancecache = [];
         self::$namecache = [];
-        $format = self::get_format_by_id($formatid);
+        $format = self::get_format_by_id($formatid, $datalynxid);
         if (!$format) {
             return false;
         }

@@ -280,7 +280,8 @@ class renderer extends datalynxfield_renderer {
             }
             return $size;
         } else if (!empty($params['content']) || $mode === 'content') {
-            return $file->get_content();
+            // The uploaded file's text, never its markup.
+            return nl2br(s($file->get_content()));
         } else if (!empty($params['download']) || $mode === 'download') {
             // A "download" field format must behave like the legacy [[field:download]] tag, i.e. link
             // through download.php to force a download. display_link() keys off $params['download'],

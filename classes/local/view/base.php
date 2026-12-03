@@ -149,6 +149,9 @@ abstract class base {
      */
     protected int $customfilterid = 0;
 
+    /** @var array|null Field ids a request may search and sort on, see get_client_criteria_field_ids(). */
+    protected ?array $clientcriteriafields = null;
+
     /**
      * @var ?datalynxview_patterns
      */
@@ -704,6 +707,12 @@ abstract class base {
         if ($custom && $customtext !== '' && trim((string) $this->filter->search) === '') {
             $this->filter->search = $customtext;
         }
+        // A search text of the user matches only what the view shows the user, and usernames only
+        // for users who may see them.
+        if ($search !== '' || $usersearch !== '' || ($custom && $customtext !== '')) {
+            $this->filter->simplesearchfields = $this->get_client_criteria_field_ids();
+            $this->filter->searchusernames = has_capability('moodle/site:viewuseridentity', $this->dlx->context);
+        }
 
         // Add page.
         $this->filter->page = $page ? $page : 0;
@@ -722,6 +731,12 @@ abstract class base {
             $this->customcriteria = $csearch ?: [];
             $this->customsortcriteria = (array) ($csort ?: []);
         } else {
+            // Criteria of the request only search and sort fields the view shows the user.
+            if ($csort || $csearch) {
+                $allowed = array_flip(array_map('strval', $this->get_client_criteria_field_ids()));
+                $csort = $csort ? array_intersect_key((array) $csort, $allowed) : $csort;
+                $csearch = $csearch ? array_intersect_key((array) $csearch, $allowed) : $csearch;
+            }
             // Append custom sort options.
             if ($csort) {
                 $this->filter->append_sort_options($csort);
@@ -731,6 +746,104 @@ abstract class base {
                 $this->filter->append_search_options($csearch);
             }
         }
+    }
+
+    /**
+     * The fields a request may search and sort on in this view, so that searching or sorting
+     * reveals no value the user cannot see:
+     * - a field with tags in this view needs one whose behaviour shows it to the user on entries
+     *   of other authors, without availability conditions;
+     * - a field without tags in this view is refused where any view of the instance hides it
+     *   (behaviour or conditions) - the same rule as the browse services (view_manager::field_tag());
+     * - username, ID number and email of authors need moodle/site:viewuseridentity.
+     *
+     * @return array field ids
+     */
+    public function get_client_criteria_field_ids(): array {
+        if ($this->clientcriteriafields !== null) {
+            return $this->clientcriteriafields;
+        }
+        $fields = $this->dlx->get_fields();
+        $viewtags = $this->get__patterns('field') ?? [];
+        $instancetags = [];
+        // All views of the instance, hidden ones included.
+        foreach (definition_cache::get_records($this->dlx->id(), 'views') as $record) {
+            $view = (int) $record->id === (int) $this->id() ? $this : $this->dlx->get_view($record->type, $record, false);
+            foreach ($view->get__patterns('field') ?? [] as $fieldid => $tags) {
+                $instancetags[$fieldid] = array_merge($instancetags[$fieldid] ?? [], array_values((array) $tags));
+            }
+        }
+        $identity = [
+            \datalynxfield_entryauthor\field::_USERUSERNAME,
+            \datalynxfield_entryauthor\field::_USERIDNUMBER,
+            \datalynxfield_entryauthor\field::_USEREMAIL,
+        ];
+        $canseeidentity = has_capability('moodle/site:viewuseridentity', $this->dlx->context);
+
+        $allowed = [];
+        foreach ($fields as $fieldid => $field) {
+            if (in_array((string) $fieldid, $identity, true) && !$canseeidentity) {
+                continue;
+            }
+            if (!empty($viewtags[$fieldid])) {
+                if ($this->some_tag_shows($field, (array) $viewtags[$fieldid])) {
+                    $allowed[] = $fieldid;
+                }
+            } else if ($this->every_tag_shows($field, $instancetags[$fieldid] ?? [])) {
+                $allowed[] = $fieldid;
+            }
+        }
+        $this->clientcriteriafields = $allowed;
+        return $allowed;
+    }
+
+    /**
+     * Whether a tag shows the field to the user on entries of other authors, without conditions.
+     *
+     * @param object $field
+     * @param string $tag
+     * @return bool
+     */
+    private function tag_shows(object $field, string $tag): bool {
+        try {
+            [$options, $behavior] = $field->renderer()->resolve_render_options($tag, (object) ['id' => 0, 'userid' => 0]);
+        } catch (\Throwable $e) {
+            // E.g. a tag naming a behaviour that no longer exists: it shows nothing.
+            return false;
+        }
+        return !empty($options['visible']) && $behavior && !$behavior->has_conditions();
+    }
+
+    /**
+     * Whether one of the tags shows the field (see tag_shows()).
+     *
+     * @param object $field
+     * @param array $tags
+     * @return bool
+     */
+    private function some_tag_shows(object $field, array $tags): bool {
+        foreach ($tags as $tag) {
+            if ($this->tag_shows($field, (string) $tag)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether every one of the tags shows the field (see tag_shows()); true without tags.
+     *
+     * @param object $field
+     * @param array $tags
+     * @return bool
+     */
+    private function every_tag_shows(object $field, array $tags): bool {
+        foreach ($tags as $tag) {
+            if (!$this->tag_shows($field, (string) $tag)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

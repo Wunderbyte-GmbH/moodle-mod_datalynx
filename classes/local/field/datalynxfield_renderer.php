@@ -333,7 +333,8 @@ abstract class datalynxfield_renderer {
      * @return string|null
      */
     private function replace_renderer_template_tags($template, $value): ?string {
-        return preg_replace('/#value/', $value, $template);
+        // A plain replacement: backreferences such as "$0" in a value stay text.
+        return str_replace('#value', (string) $value, (string) $template);
     }
 
     /**

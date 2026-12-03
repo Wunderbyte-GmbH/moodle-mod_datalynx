@@ -1067,7 +1067,8 @@ function datalynx_get_post_actions() {
  * @return array
  */
 function datalynx_comment_permissions($commentparam) {
-    return ['post' => true, 'view' => true];
+    $comment = new datalynxfield_comment($commentparam->cm->instance);
+    return $comment->permissions($commentparam);
 }
 
 /**
@@ -1181,11 +1182,10 @@ function datalynx_rating_validate($params) {
         throw new rating_exception('invalidcomponent');
     }
 
+    $canmanageratings = has_capability('mod/datalynx:manageratings', $params['context']);
+
     // You can't rate your own entries unless you can manage ratings.
-    if (
-        !has_capability('mod/datalynx:manageratings', $params['context']) &&
-            $params['rateduserid'] == $USER->id
-    ) {
+    if (!$canmanageratings && $params['rateduserid'] == $USER->id) {
         throw new rating_exception('nopermissiontorate');
     }
 
@@ -1261,6 +1261,23 @@ function datalynx_rating_validate($params) {
 
     $entry = $DB->get_record('datalynx_entries', ['id' => $params['itemid']], '*', MUST_EXIST);
 
+    if ($params['ratingarea'] == 'entry') {
+        // The entry belongs to this instance and to the rated user; the rated user id comes from the client.
+        if ((int) $entry->dataid !== (int) $dlx->id()) {
+            throw new rating_exception('invaliditemid');
+        }
+        if ((int) $entry->userid !== (int) $params['rateduserid']) {
+            throw new rating_exception('invaliduserid');
+        }
+        if (!$canmanageratings && (int) $entry->userid === (int) $USER->id) {
+            throw new rating_exception('nopermissiontorate');
+        }
+        // The rater must be able to see the entry (drafts, approval, groups, own entries only).
+        if (!\mod_datalynx\local\datalynx_entries::is_entry_visible($dlx, (int) $entry->id)) {
+            throw new rating_exception('nopermissiontorate');
+        }
+    }
+
     // Check the item we are rating was created in the assessable time window.
     if (!empty($data->assesstimestart) && !empty($data->assesstimefinish)) {
         if (
@@ -1271,8 +1288,8 @@ function datalynx_rating_validate($params) {
         }
     }
 
-    // Make sure groups allow this user to see the item they're rating.
-    $groupid = $dlx->currentgroup;
+    // Make sure groups allow this user to see the item they're rating: the group of the entry.
+    $groupid = $params['ratingarea'] == 'entry' ? (int) $entry->groupid : $dlx->currentgroup;
     if ($groupid > 0 && groups_get_activity_groupmode($dlx->cm, $dlx->course)) {
         // Groups are being used.
         if (!groups_group_exists($groupid)) {

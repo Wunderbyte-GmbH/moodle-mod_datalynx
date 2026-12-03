@@ -41,6 +41,11 @@ $dlx->set_page('behavior/behavior_edit', ['urlparams' => $urlparams]);
 require_sesskey();
 require_capability('mod/datalynx:managetemplates', $dlx->context);
 
+// The behaviour must belong to this instance.
+if ($urlparams->id && !$DB->record_exists('datalynx_behaviors', ['id' => $urlparams->id, 'dataid' => $dlx->id()])) {
+    throw new moodle_exception('invalidrecord', 'error', '', 'datalynx_behaviors');
+}
+
 $returnurl = new moodle_url('/mod/datalynx/fieldbehavior/index.php', ['d' => $dlx->id()]);
 
 switch ($urlparams->action) {

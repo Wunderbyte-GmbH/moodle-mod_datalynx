@@ -51,7 +51,17 @@ A safe permission setup protects privacy and prevents accidental workflow change
 | Edit after final submission (`mod/datalynx:editfinalsubmission`) | Allows changing an entry *after* it has reached **Final submission** status | Editing teacher, manager |
 | Write entries | Allows user submissions | Student and higher roles (as configured) |
 | Manage comments/ratings | Controls review interactions | Teacher and above |
+| Comment (`mod/datalynx:comment`) | Allows posting comments on entries the user can see | Student and higher roles |
 | Export entries | Controls data extraction | Teacher/manager according to policy |
+
+---
+
+## What users can see of other users
+
+- **Separate groups:** a user in no group sees entries of no group and their own entries.
+- **Email addresses, usernames and ID numbers** of authors (`##author:email##`, report view, team member menu) follow Moodle's settings: the user's *Email display* setting and the site setting *Show user identity* (with `moodle/site:viewuseridentity`). Everyone sees their own.
+- **Grade fields** show other users' grades only with `moodle/grade:viewall`, and hidden grades only with `moodle/grade:viewhidden`.
+- **Search and sort** of a user (search box, URL, app) only use fields the user can see: a field hidden by a behavior or an availability condition cannot be searched.
 
 ---
 

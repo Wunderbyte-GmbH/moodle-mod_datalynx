@@ -266,6 +266,19 @@ final class customfilter_narrowing_test extends advanced_testcase {
     }
 
     /**
+     * A custom filter id the view does not offer is no custom filter search: the forced view
+     * drops the request's search, criteria and sort with it.
+     */
+    public function test_unknown_custom_filter_id_does_not_open_a_forced_view(): void {
+        $args = [
+            'cfilter' => 999999,
+            'search' => 'apple',
+            'customsearch' => json_encode([$this->ids['Note'] => ['OR' => [['', 'LIKE', 'red']]]]),
+        ];
+        $this->assertSame(['apple a', 'banana a'], $this->ajax_names($args));
+    }
+
+    /**
      * The web form of the custom filter shows the fixed choice as text, and the view's template
      * shows the form although the view forces its filter.
      */

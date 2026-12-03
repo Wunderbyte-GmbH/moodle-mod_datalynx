@@ -83,8 +83,9 @@ class renderer extends datalynxfield_renderer {
             $fieldformat = $options['field_format'] ?? null;
             if ($fieldformat) {
                 $maxlength = $fieldformat->get_setting('maxlength');
-                if (!empty($maxlength) && \core_text::strlen($str) > $maxlength) {
-                    $str = \core_text::substr($str, 0, $maxlength) . '...';
+                if (!empty($maxlength) && \core_text::strlen(strip_tags($str)) > $maxlength) {
+                    // Cut the text, not the markup: a cut inside a tag would open an attribute.
+                    $str = shorten_text($str, (int) $maxlength, true, '...');
                 }
             }
 

@@ -1,6 +1,44 @@
 mod_datalynx changes
 ====================
 
+2026-12-03
+----------
+
+- Release v502.4-DataDream (2026120300).
+- Security: the management pages of behaviors, field layouts, field
+  formats, filters and custom filters change or delete only records of
+  their own instance; an id of another instance is refused.
+- Security: posting a comment needs mod/datalynx:comment. Comments and
+  ratings reach only entries of the instance that the user can see
+  (drafts, approval, groups, own entries). A rating belongs to the entry's
+  author, so own entries cannot be rated under another user id, and the
+  group check uses the entry's group.
+- Security: users and groups in a filter (URL, CSV export, report) only
+  narrow the entries a user may see; only the datalynxview field passes
+  the author or group of its entry. The browse services drop a custom
+  filter id the view does not offer, together with its search. In
+  separate groups, a user in no group sees entries of no group and the own
+  ones.
+- Security: the search text, the search criteria and the sort of a request
+  only use fields the user can see: in this view a visible tag without
+  conditions, elsewhere no view that hides the field. Usernames, ID
+  numbers and email addresses of authors need moodle/site:viewuseridentity.
+  Wildcards in a search are literal. A grade field searches its own grade
+  item only. The unused request parameter customfiltersortfield is gone.
+- Security: the PDF export embeds only images of the activity and user
+  pictures; other images and stylesheet links are removed before TCPDF
+  reads them. Several images on one page are now found one by one. PDF
+  attachments are merged only where the view shows the file field.
+- Security: [[file:content]] shows the file as text; excerpts and the
+  maximum length of a field format no longer cut inside a tag; comment
+  texts in notifications are escaped; author fields and team member names
+  are escaped; #value in a field layout is replaced literally.
+- Security: email addresses (author fields, report view, team member menu)
+  follow the user's "Email display" setting and the identity settings.
+  Notification message fields contain only what the recipient can see of
+  the entry. A grade field shows other users' grades only with
+  moodle/grade:viewall and hidden grades only with moodle/grade:viewhidden.
+
 2026-12-02
 ----------
 

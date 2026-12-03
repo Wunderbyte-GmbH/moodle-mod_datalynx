@@ -908,7 +908,7 @@ abstract class datalynxfield_base {
                     $sql = " $varcharcontent $sql ";
                 } else {
                     if (in_array($operator, ['LIKE', 'BETWEEN', ''])) {
-                        $params = [$name => "%$value%"];
+                        $params = [$name => '%' . $DB->sql_like_escape((string) $value) . '%'];
                         $sql = $DB->sql_like($varcharcontent, ":$name", false);
                     } else {
                         // The operator originates from the usearch request parameter. Only ever

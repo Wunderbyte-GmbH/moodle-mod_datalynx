@@ -111,6 +111,9 @@ An **Update field** rule sets a field to a fixed value automatically when its ev
 > **Pro-Tip**  
 > Use short, action-oriented notification text. Long emails reduce response speed.
 
+> **Note**  
+> The message fields of a notification contain only what the recipient may see of the entry. A field that a behavior or an availability condition hides from the recipient in any view is left out, and a recipient who cannot see the entry (for example a draft without `mod/datalynx:viewdrafts`) gets no field contents.
+
 ---
 
 ## Event-driven automation examples

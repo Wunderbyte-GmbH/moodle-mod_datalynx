@@ -73,6 +73,10 @@ class datalynx_filter {
     public $users;
     /** @var ?string Group restriction. */
     public $groups;
+    /** @var ?array Field ids the search text may match; null for all (a search text of the filter itself). */
+    public $simplesearchfields = null;
+    /** @var bool Whether the search text matches author usernames. */
+    public $searchusernames = true;
     /** @var int Current page offset. */
     public $page;
     /** @var string Author search string. */
@@ -193,16 +197,6 @@ class datalynx_filter {
         }
         if ($this->customsort) {
             $this->sortfields = serialized::to_array($this->customsort);
-        }
-        // Defines what field should be sorted by.
-        // Field ids may be internal string names (e.g. 'timecreated'), so do not coerce to int here.
-        $sortfield = optional_param('customfiltersortfield', null, PARAM_ALPHANUMEXT);
-        if ($sortfield) {
-            $sortdirection = optional_param('customfiltersortdirection', '0', PARAM_INT);
-            $customfiltersort = [$sortfield => $sortdirection];
-            // Use the union operator, not array_merge(): array_merge() reindexes integer field-id
-            // keys (e.g. 178000 => 0) and the sort field would no longer match any field.
-            $this->sortfields = $customfiltersort + $this->sortfields;
         }
     }
 
@@ -329,12 +323,27 @@ class datalynx_filter {
             }
         }
         if ((string) $simplesearch !== '') {
-            $searchtables .= " JOIN {datalynx_contents} cs ON cs.entryid = e.id ";
+            // A search text of the user matches only the fields the view shows the user.
+            $searchablefields = $this->simplesearchfields === null ? null : array_map('strval', $this->simplesearchfields);
+            $contentjoin = '';
+            if ($searchablefields !== null) {
+                $contentids = array_filter(array_map('intval', $searchablefields), fn($id) => $id > 0);
+                if ($contentids) {
+                    [$infields, $infieldparams] = $DB->get_in_or_equal($contentids, SQL_PARAMS_NAMED, 'simplefield');
+                    $contentjoin = " AND cs.fieldid $infields ";
+                    $searchparams += $infieldparams;
+                } else {
+                    $contentjoin = ' AND cs.fieldid = 0 ';
+                }
+            }
+            $searchtables .= " JOIN {datalynx_contents} cs ON cs.entryid = e.id $contentjoin";
             $searchtables .= " JOIN {datalynx_fields} fsimple ON cs.fieldid = fsimple.id ";
             $searchlike = ['search1' => $DB->sql_like('cs.content', ':search1', false, false),
                     'search2' => $DB->sql_like('u.firstname', ':search2', false, false),
-                    'search3' => $DB->sql_like('u.lastname', ':search3', false, false),
-                    'search4' => $DB->sql_like('u.username', ':search4', false, false)];
+                    'search3' => $DB->sql_like('u.lastname', ':search3', false, false)];
+            if ($this->searchusernames) {
+                $searchlike['search4'] = $DB->sql_like('u.username', ':search4', false, false);
+            }
             foreach (array_keys($searchlike) as $namekey) {
                 $searchparams[$namekey] = '%' . $DB->sql_like_escape($simplesearch) . '%';
             }
@@ -342,6 +351,9 @@ class datalynx_filter {
             // Add search for option fields, which store option IDs.
             $i = 0;
             foreach ($fields as $field) {
+                if ($searchablefields !== null && !in_array((string) $field->id(), $searchablefields, true)) {
+                    continue;
+                }
                 if ($field instanceof datalynxfield_option_multiple) {
                     foreach ($field->get_options() as $id => $option) {
                         if (stripos($option, $simplesearch) !== false) {

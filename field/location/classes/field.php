@@ -254,7 +254,7 @@ class field extends datalynxfield_base {
             $paramname = "df_addr_{$fieldid}_{$i}";
             $varcharcontent = $this->get_sql_compare_text('content');
             $sql = $DB->sql_like($varcharcontent, ":$paramname", false);
-            $params = [$paramname => "%$address%"];
+            $params = [$paramname => '%' . $DB->sql_like_escape($address) . '%'];
 
             return [$sql, $params, true];
         }

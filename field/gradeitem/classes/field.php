@@ -157,7 +157,9 @@ class field extends datalynxfield_base {
     public function get_search_from_sql(): string {
         $fieldid = $this->field->id;
         if (is_numeric($fieldid) && $fieldid > 0) {
-            return " JOIN {grade_grades} c$fieldid ON c$fieldid.userid = e.userid ";
+            // The grade of this field's grade item only, not any grade of the author.
+            return " JOIN {grade_grades} c$fieldid ON c$fieldid.userid = e.userid"
+                . " AND c$fieldid.itemid = " . (int) $this->itemid . ' ';
         } else {
             return '';
         }

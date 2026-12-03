@@ -128,6 +128,78 @@ final class pdf_view_settings_test extends advanced_testcase {
     }
 
     /**
+     * Images are embedded only from this activity (and user pictures); other image sources and
+     * stylesheet links are removed before TCPDF could read or fetch them.
+     */
+    public function test_only_images_of_this_activity_are_embedded(): void {
+        global $CFG;
+        $view = $this->create_pdf_view('');
+        $dlx = $view->get_dlx();
+        $ctx = (int) $dlx->context->id;
+        $this->assertTrue(\datalynxview_pdf\view::is_embeddable_image_path("/$ctx/mod_datalynx/content/5/a.png", $ctx));
+        $this->assertTrue(\datalynxview_pdf\view::is_embeddable_image_path('/12/user/icon/boost/f1', $ctx));
+        $othercontext = '/' . ($ctx + 1) . '/mod_datalynx/content/5/a.png';
+        $this->assertFalse(\datalynxview_pdf\view::is_embeddable_image_path($othercontext, $ctx));
+        $othercomponent = "/$ctx/assignsubmission_file/submission_files/5/a.png";
+        $this->assertFalse(\datalynxview_pdf\view::is_embeddable_image_path($othercomponent, $ctx));
+
+        $fs = get_file_storage();
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==');
+        $own = $fs->create_file_from_string([
+            'contextid' => $ctx, 'component' => 'mod_datalynx', 'filearea' => 'content',
+            'itemid' => 5, 'filepath' => '/', 'filename' => 'own.png',
+        ], $png);
+        $other = $this->getDataGenerator()->create_user();
+        $private = $fs->create_file_from_string([
+            'contextid' => \context_user::instance($other->id)->id, 'component' => 'user', 'filearea' => 'private',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'private.png',
+        ], $png);
+        $url = fn(\stored_file $f) => "$CFG->wwwroot/pluginfile.php/{$f->get_contextid()}/{$f->get_component()}/"
+            . "{$f->get_filearea()}/{$f->get_itemid()}/{$f->get_filename()}";
+        $html = '<p><img src="' . $url($own) . '"><img src="' . $url($private) . '">'
+            . '<img src="http://169.254.169.254/latest.png"><img src=\'/etc/hosts\'>'
+            . '<link rel="stylesheet" href="http://example.com/x.css"></p>';
+
+        $method = new \ReflectionMethod($view, 'process_content_images');
+        $result = $method->invoke($view, $html);
+
+        $this->assertSame(1, substr_count($result, '<img'));
+        $this->assertStringContainsString('own.png', $result);
+        $this->assertStringNotContainsString('pluginfile.php', $result);
+        $this->assertStringNotContainsString('private.png', $result);
+        $this->assertStringNotContainsString('169.254', $result);
+        $this->assertStringNotContainsString('/etc/hosts', $result);
+        $this->assertStringNotContainsString('<link', $result);
+    }
+
+    /**
+     * PDF attachments are merged only where the view shows the file field to the user.
+     */
+    public function test_hidden_attachments_are_not_merged(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $dlx] = $this->create_mobile_instance();
+        $docid = $this->add_mobile_field($dlx, 'file', 'Doc');
+        $this->add_mobile_behavior($dlx, 'teachersonly', [
+            'visibletopermission' => [\mod_datalynx\datalynx::PERMISSION_MANAGER, \mod_datalynx\datalynx::PERMISSION_TEACHER],
+        ]);
+        $hidden = $this->add_mobile_view($dlx, 'pdf', 'Hidden', '[[Doc|teachersonly]]');
+        $shown = $this->add_mobile_view($dlx, 'pdf', 'Shown', '[[Doc]]');
+        $author = $this->create_mobile_student($course);
+        $this->setUser($this->create_mobile_student($course));
+        $entry = (object) ['id' => $this->add_mobile_entry($dlx, $author->id, [$docid => '1']), 'userid' => $author->id];
+
+        $dlx = new \mod_datalynx\datalynx($dlx->id());
+        $field = $dlx->get_field_from_id($docid);
+        foreach ([$hidden => false, $shown => true] as $viewid => $expected) {
+            $view = $dlx->get_view('pdf', $viewid, false);
+            $method = new \ReflectionMethod($view, 'field_shown_for_entry');
+            $tags = (array) ($view->get__patterns('field')[$docid] ?? []);
+            $this->assertSame($expected, $method->invoke($view, $field, $tags, $entry));
+        }
+    }
+
+    /**
      * Create a PDF view with the given stored settings.
      *
      * @param string $param1

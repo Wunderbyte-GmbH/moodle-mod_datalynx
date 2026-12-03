@@ -105,6 +105,9 @@ class datalynx_entries {
      */
     public bool $interactive = true;
 
+    /** @var array<string, bool> Visibility results of this request, keyed by user, instance and entry. */
+    protected static array $visibleentries = [];
+
     /**
      * Constructor
      * View or datalynx or both, each can be id or object
@@ -122,6 +125,51 @@ class datalynx_entries {
 
         $this->dlx = $dlx;
         $this->filter = $filter;
+    }
+
+    /**
+     * Whether the current user may see one entry of the instance.
+     *
+     * The same restrictions apply as in every list of entries: drafts, approval, groups and
+     * "own entries only".
+     *
+     * @param mod_datalynx\datalynx $dlx The instance.
+     * @param int $entryid The entry id.
+     * @return bool
+     */
+    public static function is_entry_visible(mod_datalynx\datalynx $dlx, int $entryid): bool {
+        global $USER;
+        if ($entryid <= 0) {
+            return false;
+        }
+        $key = $USER->id . ':' . $dlx->id() . ':' . $entryid;
+        if (!isset(self::$visibleentries[$key])) {
+            $filter = new datalynx_filter((object) ['dataid' => $dlx->id(), 'eids' => (string) $entryid]);
+            $entries = (new self($dlx, $filter))->get_entries(['filter' => $filter])->entries;
+            self::$visibleentries[$key] = !empty($entries[$entryid]);
+        }
+        return self::$visibleentries[$key];
+    }
+
+    /**
+     * Remember that the current user sees an entry, so is_entry_visible() needs no query for it.
+     *
+     * Called for entries a view has just loaded for the user, e.g. before each comment widget is
+     * rendered (the comment API validates the entry on every output).
+     *
+     * @param mod_datalynx\datalynx $dlx The instance.
+     * @param int $entryid The entry id.
+     */
+    public static function remember_visible_entry(mod_datalynx\datalynx $dlx, int $entryid): void {
+        global $USER;
+        self::$visibleentries[$USER->id . ':' . $dlx->id() . ':' . $entryid] = true;
+    }
+
+    /**
+     * Forget the visibility results of this request (tests, or after entries changed).
+     */
+    public static function reset_visible_entries(): void {
+        self::$visibleentries = [];
     }
 
     /**
@@ -184,12 +232,16 @@ class datalynx_entries {
             $filter = $this->filter;
         } else {
             if ($filter = $options['filter']) {
-                // When view is called by a datalynxview_field.
-                if (is_array($filter->users)) {
-                    $optionsfilterusers = $filter->users[0];
-                }
-                if (is_array($filter->groups)) {
-                    $optionsfiltergroups = $filter->groups[0];
+                // Only a datalynxview field names the author or group of its entry, and that
+                // replaces the user's own restrictions. Users and groups of any other filter (e.g.
+                // from the URL) only narrow what the user may see anyway.
+                if (!empty($options['trustedfilter'])) {
+                    if (is_array($filter->users)) {
+                        $optionsfilterusers = $filter->users[0];
+                    }
+                    if (is_array($filter->groups)) {
+                        $optionsfiltergroups = $filter->groups[0];
+                    }
                 }
                 $optionseids = $filter->eids;
             }
@@ -207,21 +259,20 @@ class datalynx_entries {
             // Datalynxview_field goes first.
             $whereuser = " AND e.userid = :{$this->sqlparams($params, 'userid', $optionsfilterusers)} ";
         } else {
+            // Specific users requested: they narrow what the user may see.
+            if (!empty($filter->users)) {
+                [$inusers, $userparams] = $DB->get_in_or_equal(
+                    $filter->users,
+                    SQL_PARAMS_NAMED,
+                    'users'
+                );
+                $whereuser .= " AND e.userid $inusers ";
+                $params = array_merge($params, ['users' => $userparams]);
+            }
             if (!$dlx->user_can_view_all_entries()) {
                 // Include only the user's entries.
-                $whereuser = " AND e.userid = :{$this->sqlparams($params, 'userid', $USER->id)} ";
+                $whereuser .= " AND e.userid = :{$this->sqlparams($params, 'userid', $USER->id)} ";
             } else {
-                // Specific users requested.
-                if (!empty($filter->users)) {
-                    [$inusers, $userparams] = $DB->get_in_or_equal(
-                        $filter->users,
-                        SQL_PARAMS_NAMED,
-                        'users'
-                    );
-                    $whereuser .= " AND e.userid $inusers ";
-                    $params = array_merge($params, ['users' => $userparams]);
-                }
-
                 // Exclude guest/anonymous.
                 if (!has_capability('mod/datalynx:viewanonymousentry', $dlx->context)) {
                     $whereuser .= " AND e.userid <> :{$this->sqlparams($params, 'guestid', 1)} ";
@@ -238,8 +289,16 @@ class datalynx_entries {
         } else {
             if ($dlx->currentgroup) {
                 $wheregroup = " AND e.groupid = :{$this->sqlparams($params, 'groupid', $dlx->currentgroup)} ";
-            } else {
-                // Specific groups requested.
+            } else if (
+                $dlx->groupmode == SEPARATEGROUPS
+                && !has_capability('moodle/site:accessallgroups', $dlx->context)
+            ) {
+                // Separate groups and the user is in no group: entries of no group and the own ones.
+                $wheregroup = " AND (e.groupid = :{$this->sqlparams($params, 'nogroupid', 0)}
+                                     OR e.userid = :{$this->sqlparams($params, 'groupuserid', $USER->id)}) ";
+            }
+            if (!$dlx->currentgroup) {
+                // Specific groups requested: they narrow what the user may see.
                 if (!empty($filter->groups)) {
                     [$ingroups, $groupparams] = $DB->get_in_or_equal(
                         $filter->groups,

@@ -46,6 +46,9 @@ class renderer extends datalynxfield_renderer {
         if (!isset($entry->{"c{$fieldid}_content"})) {
             return '';
         }
+        if (!$this->grade_visible($entry)) {
+            return '';
+        }
 
         $number = (float) $entry->{"c{$fieldid}_content"};
         $fieldformat = $options['field_format'] ?? null;
@@ -61,6 +64,29 @@ class renderer extends datalynxfield_renderer {
             $str = (float) $number;
         }
         return $str;
+    }
+
+    /**
+     * Whether the current user may see the author's grade: the own grade or with
+     * moodle/grade:viewall, and a hidden grade only with moodle/grade:viewhidden.
+     *
+     * @param stdClass $entry
+     * @return bool
+     */
+    protected function grade_visible(stdClass $entry): bool {
+        global $CFG, $USER;
+
+        $context = \context_course::instance($this->field->dlx()->course->id);
+        $authorid = (int) ($entry->userid ?? 0);
+        if ($authorid !== (int) $USER->id && !has_capability('moodle/grade:viewall', $context)) {
+            return false;
+        }
+        if (has_capability('moodle/grade:viewhidden', $context)) {
+            return true;
+        }
+        require_once($CFG->libdir . '/gradelib.php');
+        $grade = \grade_grade::fetch(['itemid' => (int) $this->field->itemid, 'userid' => $authorid]);
+        return !$grade || !$grade->is_hidden();
     }
 
     /**

@@ -345,8 +345,7 @@ class renderer extends datalynxfield_renderer {
             $users = $DB->get_records_sql($sql, $params);
             foreach ($users as $user) {
                 $baseurl->param('id', $user->id);
-                $fullname = fullname($user);
-                $item = "<a href=\"$baseurl\">$fullname</a>";
+                $item = html_writer::link($baseurl, s(fullname($user)));
                 self::$userlist[$user->id] = $item;
             }
 

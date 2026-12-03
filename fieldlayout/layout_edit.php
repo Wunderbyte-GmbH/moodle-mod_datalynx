@@ -43,6 +43,11 @@ $dlx->set_page('renderer/renderer_edit', ['urlparams' => $urlparams]);
 require_sesskey();
 require_capability('mod/datalynx:managetemplates', $dlx->context);
 
+// The field layout must belong to this instance.
+if ($urlparams->id && !$DB->record_exists('datalynx_renderers', ['id' => $urlparams->id, 'dataid' => $dlx->id()])) {
+    throw new moodle_exception('invalidrecord', 'error', '', 'datalynx_renderers');
+}
+
 $returnurl = new moodle_url('/mod/datalynx/fieldlayout/index.php', ['d' => $dlx->id()]);
 
 switch ($urlparams->action) {

@@ -215,7 +215,9 @@ class field extends datalynxfield_base {
             // If this is the first time user is checked, add them to the all user list.
             if (!in_array($result->id, self::$alluserids[$fieldid])) {
                 $fullname = fullname($result);
-                self::$allusers[$fieldid][$result->id] = "$fullname ({$result->email})";
+                // The email address only where the user's settings let the viewer see it.
+                $showemail = \mod_datalynx\local\user_identity::can_see('email', $result, $context);
+                self::$allusers[$fieldid][$result->id] = $showemail ? "$fullname ({$result->email})" : $fullname;
 
                 $baseurl->param('id', $result->id);
                 self::$alluserslinks[$fieldid][$result->id] = "<a href=\"$baseurl\">$fullname</a>";

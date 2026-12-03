@@ -186,7 +186,8 @@ class datalynx_customfilter_manager {
         $filters = [];
         if (has_capability('mod/datalynx:managetemplates', $dlx->context)) {
             if ($fids) {
-                $filters = $DB->get_records_select('datalynx_customfilters', "id IN ($fids)");
+                // Only filters of this instance.
+                $filters = datalynx_filter_manager::get_instance_records('datalynx_customfilters', $dlx->id(), $fids);
             } else if ($action == 'update') {
                 $filters[] = $this->get_filter_from_id(self::BLANK_FILTER);
             }

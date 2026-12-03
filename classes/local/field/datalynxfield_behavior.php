@@ -477,7 +477,8 @@ class datalynxfield_behavior {
     public static function update_behavior($formdata): int|string {
         global $DB;
         $record = self::form_to_db($formdata);
-        $oldname = $DB->get_field('datalynx_behaviors', 'name', ['id' => $record->id]);
+        // The record must already belong to the instance the form was submitted for.
+        $oldname = $DB->get_field('datalynx_behaviors', 'name', ['id' => $record->id, 'dataid' => $record->dataid], MUST_EXIST);
         if ($oldname !== $record->name) {
             self::update_behavior_pattern($record->id, $record->name);
         }

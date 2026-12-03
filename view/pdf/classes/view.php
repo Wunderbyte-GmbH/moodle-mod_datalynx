@@ -1012,11 +1012,18 @@ class view extends base {
 
         // Process pluginfile images.
         $imagetypes = get_string('imagetypes', 'datalynxview_pdf');
-        if (preg_match_all("%$CFG->wwwroot/pluginfile.php(/.+(\.$imagetypes$))%", $content, $matches)) {
+        // One URL per match: the path stops at a quote, space, tag end, query or fragment.
+        $pattern = '%' . preg_quote($CFG->wwwroot, '%') . '/pluginfile\.php(/[^"\'\s<>?#]+\.(?:' . $imagetypes . '))%i';
+        if (preg_match_all($pattern, $content, $matches)) {
             $replacements = [];
 
             $fs = get_file_storage();
             foreach ($matches[1] as $imagepath) {
+                // Only images of this activity and user pictures; a link to any other stored file
+                // (another course, a private file) must not end up in the PDF.
+                if (!self::is_embeddable_image_path(urldecode($imagepath), (int) $this->dlx->context->id)) {
+                    continue;
+                }
                 // Moodle does not replace spaces prior to creating a hashvalue for the file.
                 if (!$file = $fs->get_file_by_hash(sha1(urldecode($imagepath)))) {
                     continue;
@@ -1033,7 +1040,46 @@ class view extends base {
         if ($replacements) {
             $content = str_replace(array_keys($replacements), $replacements, $content);
         }
-        return $content;
+        return self::strip_external_resources($content, array_values($replacements));
+    }
+
+    /**
+     * Whether a pluginfile path (/contextid/component/filearea/...) may be embedded into the PDF.
+     *
+     * @param string $path the path after pluginfile.php, URL-decoded
+     * @param int $contextid the context of the activity
+     * @return bool
+     */
+    public static function is_embeddable_image_path(string $path, int $contextid): bool {
+        $parts = explode('/', ltrim($path, '/'));
+        if (count($parts) < 3 || !ctype_digit($parts[0])) {
+            return false;
+        }
+        if ((int) $parts[0] === $contextid && $parts[1] === 'mod_datalynx') {
+            return true;
+        }
+        // User pictures, as on every page that shows the author.
+        return $parts[1] === 'user' && $parts[2] === 'icon';
+    }
+
+    /**
+     * Remove what TCPDF would load from elsewhere: images whose source is not one of the files
+     * copied for the PDF (TCPDF reads local paths and fetches URLs on the server) and stylesheet
+     * links.
+     *
+     * @param string $content HTML
+     * @param string[] $allowed image sources copied for this PDF
+     * @return string
+     */
+    public static function strip_external_resources(string $content, array $allowed): string {
+        $content = preg_replace('/<link\b[^>]*>/i', '', $content);
+        return preg_replace_callback('/<img\b[^>]*>/i', function (array $m) use ($allowed): string {
+            if (!preg_match('/\ssrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $m[0], $src)) {
+                return '';
+            }
+            $value = html_entity_decode($src[1] . ($src[2] ?? '') . ($src[3] ?? ''), ENT_QUOTES);
+            return in_array($value, $allowed, true) ? $m[0] : '';
+        }, $content);
     }
 
     /**
@@ -1088,6 +1134,31 @@ class view extends base {
     }
 
     /**
+     * Whether one of the field's tags in this view shows the field to the user for an entry.
+     *
+     * @param object|null $field
+     * @param array $tags
+     * @param stdClass $entry
+     * @return bool
+     */
+    protected function field_shown_for_entry(?object $field, array $tags, stdClass $entry): bool {
+        if (!$field) {
+            return false;
+        }
+        foreach ($tags as $tag) {
+            try {
+                [$options] = $field->renderer()->resolve_render_options((string) $tag, $entry);
+            } catch (\Throwable $e) {
+                continue;
+            }
+            if (!empty($options['visible'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Merges all pdfs that were uploaded by users in the field class file.
      * Current code assumes we want to attach all files linked to this context.
      *
@@ -1112,9 +1183,15 @@ class view extends base {
 
         // Create a list of files we need to merge to the export pdf.
         $filestomerge = [];
+        $fields = $this->dlx->get_fields();
+        $viewtags = $this->get__patterns('field');
         foreach ($this->entries->get_entries()->entries as $entry) {
             foreach ($filefieldids as $fieldid) {
                 if (!isset($entry->{'c' . $fieldid . '_content'})) {
+                    continue;
+                }
+                // Only attachments the view shows the user for this entry.
+                if (!$this->field_shown_for_entry($fields[$fieldid] ?? null, (array) ($viewtags[$fieldid] ?? []), $entry)) {
                     continue;
                 }
                 if ($entry->{'c' . $fieldid . '_content'} != 1) {

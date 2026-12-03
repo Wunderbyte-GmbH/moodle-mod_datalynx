@@ -384,7 +384,9 @@ class rule extends base {
             }
         }
         if (strpos($eventname, 'comment') !== false) {
-            $messagedata->commenttext = $DB->get_field('comments', 'content', ['id' => $context['objectid']]);
+            // The comment as plain text, escaped: the message is sent as HTML too.
+            $comment = $DB->get_record('comments', ['id' => $context['objectid']], 'content, format');
+            $messagedata->commenttext = $comment ? s(content_to_text($comment->content, $comment->format)) : '';
         }
 
         $pluginname = get_string('pluginname', 'datalynx');
@@ -434,21 +436,12 @@ class rule extends base {
             }
         }
 
-        // Include defined field contents in the message.
+        // Include defined field contents in the message: what the recipient may see of the entry.
         $messagedfields = !empty($this->rule->param7) ? json_decode($this->rule->param7) : null;
         $messagedata->messagecontent = '';
         if (!empty($messagedfields)) {
-            foreach ($messagedfields as $fieldid) {
-                $entrydata = $DB->get_record(
-                    'datalynx_contents',
-                    ['fieldid' => $fieldid, 'entryid' => $entryid],
-                    '*',
-                    IGNORE_MISSING
-                );
-                if ($entrydata) {
-                    $messagedata->messagecontent .= format_text($entrydata->content);
-                }
-            }
+            $fieldids = array_map('intval', (array) $messagedfields);
+            $messagedata->messagecontent = $this->message_content($entryid, $fieldids, $userto);
         }
 
         $entryurl = new moodle_url($viewurl, $viewurlparams);
@@ -467,6 +460,81 @@ class rule extends base {
         );
 
         return $message;
+    }
+
+    /**
+     * The contents of the message fields the recipient may see.
+     *
+     * Evaluated as the recipient: the entry must be visible to them (drafts, approval, groups,
+     * own entries only), and a field is left out where any tag in a view of the instance hides it
+     * from them for this entry (behaviour, availability conditions).
+     *
+     * @param int $entryid
+     * @param int[] $fieldids
+     * @param stdClass $recipient
+     * @return string HTML
+     */
+    private function message_content(int $entryid, array $fieldids, stdClass $recipient): string {
+        global $DB, $USER;
+
+        $originaluser = $USER;
+        \core\session\manager::set_user($recipient);
+        try {
+            $dlx = new datalynx($this->dlx()->id());
+            $filterdata = (object) ['dataid' => $dlx->id(), 'eids' => (string) $entryid];
+            $filter = new \mod_datalynx\local\filter\datalynx_filter($filterdata);
+            $filter->contentfields = array_keys(array_filter($dlx->get_fields(), fn($field) => !$field::is_internal()));
+            $entries = (new \mod_datalynx\local\datalynx_entries($dlx, $filter))->get_entries(['filter' => $filter])->entries;
+            $entry = $entries[$entryid] ?? null;
+            if (!$entry) {
+                return '';
+            }
+
+            $tags = [];
+            foreach (\mod_datalynx\local\definition_cache::get_records($dlx->id(), 'views') as $record) {
+                $view = $dlx->get_view($record->type, $record, false);
+                foreach ($view->get__patterns('field') ?? [] as $fieldid => $fieldtags) {
+                    $tags[$fieldid] = array_merge($tags[$fieldid] ?? [], array_values((array) $fieldtags));
+                }
+            }
+
+            $content = '';
+            foreach ($fieldids as $fieldid) {
+                $field = $dlx->get_field_from_id($fieldid);
+                if (!$field || !$this->field_visible_in_all_tags($field, $tags[$fieldid] ?? [], $entry)) {
+                    continue;
+                }
+                $record = $DB->get_record('datalynx_contents', ['fieldid' => $fieldid, 'entryid' => $entryid]);
+                if ($record) {
+                    $content .= format_text($record->content);
+                }
+            }
+            return $content;
+        } finally {
+            \core\session\manager::set_user($originaluser);
+        }
+    }
+
+    /**
+     * Whether every tag of a field shows it to the current user for an entry.
+     *
+     * @param object $field
+     * @param array $tags
+     * @param stdClass $entry
+     * @return bool
+     */
+    private function field_visible_in_all_tags(object $field, array $tags, stdClass $entry): bool {
+        foreach ($tags as $tag) {
+            try {
+                [$options] = $field->renderer()->resolve_render_options((string) $tag, $entry);
+            } catch (\Throwable $e) {
+                return false;
+            }
+            if (empty($options['visible'])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

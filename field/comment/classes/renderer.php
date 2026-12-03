@@ -126,6 +126,10 @@ class renderer extends datalynxfield_renderer {
         $str = '';
 
         require_once("$CFG->dirroot/comment/lib.php");
+        // The view loaded this entry for the user; the comment API validates it again on output.
+        if (!empty($entry->id) && $entry->id > 0) {
+            \mod_datalynx\local\datalynx_entries::remember_visible_entry($dlx, (int) $entry->id);
+        }
         $cmt = new stdClass();
         $cmt->context = $dlx->context;
         $cmt->courseid = $dlx->course->id;

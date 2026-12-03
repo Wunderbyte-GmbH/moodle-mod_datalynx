@@ -39,6 +39,9 @@ use stdClass;
  * Renderer for the entryauthor field type.
  */
 class renderer extends datalynxfield_renderer {
+    /** @var string[] Display tags whose value is plain text and is escaped for HTML. */
+    const PLAIN_TEXT_DISPLAYS = ['firstname', 'lastname', 'username', 'id', 'idnumber', 'email', 'institution', 'department'];
+
     /**
      * Return replacements for all ##author:something## patterns.
      *
@@ -107,7 +110,12 @@ class renderer extends datalynxfield_renderer {
             // Call display method if it exists.
             $method = "display_{$displayfield}";
             if (method_exists($this, $method)) {
-                $replacements[$tag] = ['html', $this->$method($entry)];
+                $value = $this->$method($entry);
+                // Plain user fields are text; they come from users, SAML or LDAP.
+                if (in_array($displayfield, self::PLAIN_TEXT_DISPLAYS, true)) {
+                    $value = s((string) $value);
+                }
+                $replacements[$tag] = ['html', $value];
             } else {
                 // Fallback to user record field or custom user profile field.
                 global $DB, $USER;
@@ -219,7 +227,7 @@ class renderer extends datalynxfield_renderer {
                 '/user/view.php',
                 ['id' => $entry->userid, 'course' => $dlx->course->id]
             ),
-            fullname($user)
+            s(fullname($user))
         );
     }
 
@@ -245,9 +253,24 @@ class renderer extends datalynxfield_renderer {
         $dlx = $this->field->dlx();
         $profileurl = new moodle_url('/user/view.php', ['id' => $user->id, 'course' => $dlx->course->id]);
         $picture = $OUTPUT->user_picture($user, ['link' => false, 'alttext' => false, 'courseid' => $dlx->course->id]);
-        return html_writer::link($profileurl, $picture . fullname($user));
+        return html_writer::link($profileurl, $picture . s(fullname($user)));
     }
     // phpcs:enable moodle.PHP.ForbiddenGlobalUse.BadGlobal
+
+    /**
+     * Whether the current user may see an identity field (email, username, ID number) of the author.
+     *
+     * @param string $name
+     * @param stdClass $entry
+     * @return bool
+     */
+    protected function identity_visible(string $name, stdClass $entry): bool {
+        return \mod_datalynx\local\user_identity::can_see(
+            $name,
+            (object) ['id' => (int) ($entry->userid ?? 0)],
+            $this->field->dlx()->context
+        );
+    }
 
     /**
      * Display firstname.
@@ -296,7 +319,7 @@ class renderer extends datalynxfield_renderer {
             // New entry.
             return $USER->username;
         } else {
-            return $entry->username;
+            return $this->identity_visible('username', $entry) ? $entry->username : '';
         }
     }
 
@@ -330,7 +353,7 @@ class renderer extends datalynxfield_renderer {
             // New entry.
             return $USER->idnumber;
         } else {
-            return $entry->idnumber;
+            return $this->identity_visible('idnumber', $entry) ? $entry->idnumber : '';
         }
     }
 
@@ -381,7 +404,7 @@ class renderer extends datalynxfield_renderer {
             // New entry.
             return $USER->email;
         } else {
-            return $entry->email;
+            return $this->identity_visible('email', $entry) ? $entry->email : '';
         }
     }
 

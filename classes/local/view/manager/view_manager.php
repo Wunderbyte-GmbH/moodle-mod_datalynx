@@ -89,6 +89,10 @@ abstract class view_manager {
         }
 
         $view = $dlx->get_view($viewrecord->type, $viewrecord, false);
+        // Only a custom filter the view offers counts; any other id is dropped with its options.
+        if (!empty($filteroptions['cfilter']) && !isset($view->get_offered_customfilters()[(int) $filteroptions['cfilter']])) {
+            unset($filteroptions['cfilter']);
+        }
         $customfilter = $customfilter || !empty($filteroptions['cfilter']);
         if ($view->is_forcing_filter()) {
             // The search of a custom filter, built by the server, only narrows the forced filter

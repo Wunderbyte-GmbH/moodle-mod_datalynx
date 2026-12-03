@@ -117,7 +117,8 @@ class renderer extends datalynxfield_renderer {
         // Ref datalynx page type defaults to external.
         $refdatalynx->set_page('external', $params, true);
 
-        $refview->set_content(['filter' => $refview->get_filter()]);
+        // The author or group of this entry selects the entries of the referenced view.
+        $refview->set_content(['filter' => $refview->get_filter(), 'trustedfilter' => true]);
         // Set to return html.
         $options['tohtml'] = true;
         $options['fieldview'] = true;

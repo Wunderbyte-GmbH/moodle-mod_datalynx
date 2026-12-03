@@ -118,7 +118,8 @@ class renderer extends datalynxfield_renderer {
             $str = format_text($text, $format, $options);
             if ($excerpt) {
                 $str = strip_tags($str, '<p><i><b><strong>');
-                $str = substr($str, 0, 500);
+                // Cut the text, not the markup: a cut inside a tag would open an attribute.
+                $str = shorten_text($str, 500, true, '');
                 $str = str_replace("&nbsp;", ' ', $str);
                 $str = trim($str);
             }
