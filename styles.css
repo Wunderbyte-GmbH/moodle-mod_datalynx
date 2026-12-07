@@ -377,6 +377,19 @@ form.mform div.entry div.datalynx-field-wrapper {
     margin-left: 0.5rem;
 }
 
+/* The browser date field of a time field (#347): the layout shrink-wraps inputs, and some browsers
+   (Firefox) then cut off the end of the year. Wide enough for dd.mm.yyyy (or with time) and the
+   calendar button. */
+input[data-datalynx-dateinput="date"] {
+    min-width: 11rem;
+    max-width: 100%;
+}
+
+input[data-datalynx-dateinput="datetime-local"] {
+    min-width: 15rem;
+    max-width: 100%;
+}
+
 /* ##submit## and ##cancel## are always placed in custom view HTML, so their
    fitem wrapper should be invisible. Moodle propagates the element class to
    the outer fitem div, giving us a reliable hook. Both felement and fitem
