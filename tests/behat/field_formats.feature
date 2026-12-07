@@ -136,7 +136,9 @@ Feature: Manage and use Datalynx Field Formats
     And I should see "Teacher"
     And I should see "1"
     And I should see "teacher1"
-    And I should see "T123"
+    # Another user's ID number needs "Show user identity" (GHSA-wv9r); the email address follows
+    # the author's "Email display" setting, course members by default.
+    And I should not see "T123"
     And I should see "teacher1@example.com"
     And I should see "Uni1"
     And I should see "Dept1"
