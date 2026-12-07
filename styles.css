@@ -406,13 +406,33 @@ input[data-datalynx-dateinput="datetime-local"] {
 .fitem.datalynx-custom-cancel {
     display: contents;
 }
+/* !important: Moodle's element template puts .d-flex on both columns, and Bootstrap's
+   .d-flex{display:flex!important} would otherwise keep the empty label column (indenting the
+   buttons) and stack the buttons in a flex row. */
 .fitem.datalynx-custom-submit .col-md-3.col-form-label,
 .fitem.datalynx-custom-cancel .col-md-3.col-form-label {
-    display: none;
+    display: none !important;
 }
 .fitem.datalynx-custom-submit .felement,
 .fitem.datalynx-custom-cancel .felement {
-    display: contents;
+    display: contents !important;
+}
+/* Some space between ##submit## and a ##cancel## that follows it. */
+.fitem.datalynx-custom-submit ~ .fitem.datalynx-custom-cancel input.btn {
+    margin-left: 0.5rem;
+}
+
+/* The status switch (##status##) has no label of its own: no empty label column in front of it, so
+   it starts at the left edge like the text around it. */
+.datalynx-no-fitem-wrapper .fitem.datalynxfield_status-switch > .col-form-label {
+    display: none !important;
+}
+.datalynx-no-fitem-wrapper .fitem.datalynxfield_status-switch > .checkbox {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: 100%;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 /* Modern Datalynx View default templates styling */
