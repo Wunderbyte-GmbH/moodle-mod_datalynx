@@ -411,10 +411,12 @@ input[data-datalynx-dateinput="datetime-local"] {
    buttons) and stack the buttons in a flex row. */
 .fitem.datalynx-custom-submit .col-md-3.col-form-label,
 .fitem.datalynx-custom-cancel .col-md-3.col-form-label {
+    /* stylelint-disable-next-line declaration-no-important */
     display: none !important;
 }
 .fitem.datalynx-custom-submit .felement,
 .fitem.datalynx-custom-cancel .felement {
+    /* stylelint-disable-next-line declaration-no-important */
     display: contents !important;
 }
 /* Some space between ##submit## and a ##cancel## that follows it. */
@@ -425,6 +427,7 @@ input[data-datalynx-dateinput="datetime-local"] {
 /* The status switch (##status##) has no label of its own: no empty label column in front of it, so
    it starts at the left edge like the text around it. */
 .datalynx-no-fitem-wrapper .fitem.datalynxfield_status-switch > .col-form-label {
+    /* stylelint-disable-next-line declaration-no-important */
     display: none !important;
 }
 .datalynx-no-fitem-wrapper .fitem.datalynxfield_status-switch > .checkbox {
