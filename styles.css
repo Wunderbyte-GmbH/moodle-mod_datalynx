@@ -434,6 +434,10 @@ input[data-datalynx-dateinput="datetime-local"] {
     padding-left: 0;
     padding-right: 0;
 }
+/* .form-check reserves room on the left for a plain checkbox; the switch sits in the flow instead. */
+.datalynx-no-fitem-wrapper .fitem.datalynxfield_status-switch .form-check {
+    padding-left: 0;
+}
 
 /* Modern Datalynx View default templates styling */
 .datalynx-view-container {
