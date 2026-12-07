@@ -377,6 +377,14 @@ form.mform div.entry div.datalynx-field-wrapper {
     margin-left: 0.5rem;
 }
 
+/* An error message under a field must not widen the field's column: in a row that shrinks to its
+   content (label left, field right) the field would jump to the left when the message appears.
+   width 0 keeps the message out of the column's width, min-width 100% lets it wrap at that width. */
+.datalynx-field-wrapper .fitem .felement > .invalid-feedback {
+    width: 0;
+    min-width: 100%;
+}
+
 /* The browser date field of a time field (#347): the layout shrink-wraps inputs, and some browsers
    (Firefox) then cut off the end of the year. Wide enough for dd.mm.yyyy (or with time) and the
    calendar button. */
