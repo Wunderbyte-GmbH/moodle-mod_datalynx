@@ -136,17 +136,52 @@ final class time_browser_input_test extends advanced_testcase {
      * With the time of day the input is a date and time field.
      */
     public function test_edit_form_with_time(): void {
-        global $DB;
         $fieldid = $this->add_mobile_field($this->dlx, 'time', 'Meeting', ['param5' => time_field::INPUT_BROWSER]);
-        // A field saved without "Date only" has no value there (the empty string counts as date only).
-        $DB->set_field('datalynx_fields', 'param1', null, ['id' => $fieldid]);
-        \mod_datalynx\local\definition_cache::invalidate($this->dlx->id());
         $entry = (object) ['id' => 5, "c{$fieldid}_content" => make_timestamp(2026, 3, 15, 9, 30)];
         $mform = $this->edit_form($fieldid, $entry, '[[Meeting]]');
         $element = $mform->getElement("field_{$fieldid}_5");
         $this->assertSame('datetime-local', $element->getAttribute('data-datalynx-dateinput'));
         $this->assertNull($element->getAttribute('min'));
         $this->assertSame('2026-03-15T09:30', $mform->exportValue("field_{$fieldid}_5"));
+    }
+
+    /**
+     * "Date only" is read as a boolean: NULL, '' and '0' mean date and time (#348).
+     *
+     * @return array
+     */
+    public static function dateonly_provider(): array {
+        return [
+            'null, selector' => [null, 0, 'date_time_selector'],
+            'empty, selector' => ['', 0, 'date_time_selector'],
+            'zero, selector' => ['0', 0, 'date_time_selector'],
+            'one, selector' => ['1', 0, 'date_selector'],
+            'null, browser' => [null, time_field::INPUT_BROWSER, 'datetime-local'],
+            'empty, browser' => ['', time_field::INPUT_BROWSER, 'datetime-local'],
+            'zero, browser' => ['0', time_field::INPUT_BROWSER, 'datetime-local'],
+            'one, browser' => ['1', time_field::INPUT_BROWSER, 'date'],
+        ];
+    }
+
+    /**
+     * The edit form offers the time of day unless the field is date only.
+     *
+     * @dataProvider dateonly_provider
+     * @param string|null $dateonly param1 as stored
+     * @param int $inputstyle param5
+     * @param string $expected element type, or the browser input type
+     */
+    public function test_dateonly_setting(?string $dateonly, int $inputstyle, string $expected): void {
+        global $DB;
+        $fieldid = $this->add_mobile_field($this->dlx, 'time', 'When', ['param5' => $inputstyle]);
+        $DB->set_field('datalynx_fields', 'param1', $dateonly, ['id' => $fieldid]);
+        \mod_datalynx\local\definition_cache::invalidate($this->dlx->id());
+
+        $element = $this->edit_form($fieldid, (object) ['id' => -1], '[[When]]')->getElement("field_{$fieldid}_-1");
+        $actual = $inputstyle === time_field::INPUT_BROWSER
+            ? $element->getAttribute('data-datalynx-dateinput')
+            : $element->getType();
+        $this->assertSame($expected, $actual);
     }
 
     /**

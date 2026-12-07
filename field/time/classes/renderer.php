@@ -507,7 +507,8 @@ class renderer extends datalynxfield_renderer {
      * @return bool
      */
     protected function includes_time(array $options): bool {
-        return empty($options['date']) && !isset($this->field->dateonly);
+        // The checkbox "Date only": NULL, '' and '0' all mean date and time (#348).
+        return empty($options['date']) && empty($this->field->dateonly);
     }
 
     /**

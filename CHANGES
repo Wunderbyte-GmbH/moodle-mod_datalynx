@@ -1,6 +1,17 @@
 mod_datalynx changes
 ====================
 
+2026-12-07 (2026120701)
+----------------------
+
+- Time field: a field without "Date only" whose setting is stored as an
+  empty string or 0 (fields created by code or imports) was edited as a
+  date only, and saving replaced the stored time of day with midnight.
+  The edit form now offers the time of day for these fields too (#348).
+- The browser date field is wide enough for the whole year (Firefox), an
+  error message under a field no longer moves the field to the left, and
+  ##submit##/##cancel## and the ##status## switch start at the left edge.
+
 2026-12-07
 ----------
 
