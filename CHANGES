@@ -1,6 +1,18 @@
 mod_datalynx changes
 ====================
 
+2026-12-07
+----------
+
+- Release v502.5-DataDream (2026120700).
+- Time field: the setting "Masked" becomes "Input style" with a third
+  choice, "Browser date field" (#347). The browser's date field (or date
+  and time field) starts empty, so no default date is saved by accident;
+  a required field reports a missing date before the form is sent, and
+  the server refuses dates that do not exist or lie outside the start and
+  end year. Values stay timestamps. Existing fields keep their style
+  (Moodle date selector, or the day, month and year menus of "Masked").
+
 2026-12-03
 ----------
 

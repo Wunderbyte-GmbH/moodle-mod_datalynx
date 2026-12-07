@@ -73,6 +73,12 @@ For most first deployments, begin with:
 > **Pro-Tip**  
 > Use **Select** and **Radio button** instead of free text whenever consistency is important for filtering and reporting.
 
+> **Entering dates (Time field)**  
+> The setting **Input style** of a Time field decides how the date is entered:
+> - **Moodle date selector** (default): menus for day, month and year with an "Enable" checkbox. Once enabled they show today's date, which is saved if nobody changes it.
+> - **Day, month and year menus**: three menus that start empty (formerly the setting "Masked").
+> - **Browser date field**: one field that starts empty. The date is typed or picked from a calendar; phones show their own date picker. A required field reports a missing date before the form is sent, so a default date can't be saved by accident. The browser shows the date in its own language format (a German browser TT.MM.JJJJ, an English one mm/dd/yyyy). Start and end year limit the dates that can be entered.
+
 > **Note on the map field types**  
 > **Location** and **Itinerary** need map services configured once per site before they work — see [Map Services](user_guide_map_services.md).
 

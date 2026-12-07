@@ -34,6 +34,15 @@ use IntlDateFormatter;
  * Time field class.
  */
 class field extends datalynxfield_base {
+    /** @var int Input style: Moodle's date selector with "Enable" (param5 empty or 0). */
+    public const INPUT_SELECTOR = 0;
+
+    /** @var int Input style: day, month and year menus that start empty (param5 = 1, formerly "Masked"). */
+    public const INPUT_DROPDOWNS = 1;
+
+    /** @var int Input style: the browser's date field, empty until a date is entered (param5 = 2). */
+    public const INPUT_BROWSER = 2;
+
     /**
      * The date of the entry.
      *
@@ -52,12 +61,16 @@ class field extends datalynxfield_base {
     }
 
     /**
-     * A timestamp; the masked selectors post their parts instead.
+     * A timestamp; the masked selectors post their parts instead, the browser date field a date
+     * (YYYY-MM-DD) or a date and time (YYYY-MM-DDTHH:MM).
      *
      * @param array $options
      * @return array
      */
     public function get_input_contract(array $options = []): array {
+        if ($this->browserinput) {
+            return ['' => PARAM_RAW_TRIMMED];
+        }
         if ($this->masked) {
             $parts = array_fill_keys(['day', 'month', 'year', 'hour', 'minute', 'enabled'], PARAM_INT);
             return ['' => ['fields' => $parts]];
@@ -67,7 +80,7 @@ class field extends datalynxfield_base {
 
     /**
      * The date selectors post a timestamp, 0 for none; the masked selectors post their parts, 0 for
-     * a part not chosen.
+     * a part not chosen; the browser date field posts a date, '' for none.
      *
      * @param string $name
      * @param stdClass $data
@@ -77,6 +90,10 @@ class field extends datalynxfield_base {
         $value = $data->$name ?? null;
         if (is_array($value)) {
             return empty($value['day']) && empty($value['month']) && empty($value['year']);
+        }
+        if (is_string($value) && !is_numeric($value)) {
+            // The browser date field; a value that is no date is reported by the renderer's validation.
+            return trim($value) === '';
         }
         return (int) $value === 0;
     }
@@ -96,8 +113,11 @@ class field extends datalynxfield_base {
     /** @var bool Date only */
     public $dateonly;
 
-    /** @var bool Masked */
+    /** @var bool Masked: day, month and year menus ({@see self::INPUT_DROPDOWNS}) */
     public $masked;
+
+    /** @var bool The browser's date field ({@see self::INPUT_BROWSER}) */
+    public $browserinput;
 
     /** @var int Start year */
     public $startyear;
@@ -123,7 +143,8 @@ class field extends datalynxfield_base {
     public function __construct($dlx = 0, $field = 0) {
         parent::__construct($dlx, $field);
         $this->dateonly = $this->field->param1;
-        $this->masked = $this->field->param5;
+        $this->masked = (int) $this->field->param5 === self::INPUT_DROPDOWNS;
+        $this->browserinput = (int) $this->field->param5 === self::INPUT_BROWSER;
         $this->startyear = $this->field->param2;
         $this->stopyear = $this->field->param3;
         $this->displayformat = $this->field->param4;
@@ -161,7 +182,10 @@ class field extends datalynxfield_base {
                 $values = reset($values);
             }
 
-            if (!is_array($values)) {
+            if (is_string($values) && !is_numeric($values)) {
+                // The browser date field: a date or date and time, '' for none.
+                $timestamp = self::parse_input_value($values);
+            } else if (!is_array($values)) {
                 // Assuming timestamp is passed (e.g. in import).
                 $timestamp = $values;
             } else {
@@ -185,6 +209,49 @@ class field extends datalynxfield_base {
         $contents[] = $timestamp;
 
         return [$contents, $oldcontents];
+    }
+
+    /**
+     * The timestamp of a value of the browser date field, in the user's timezone.
+     *
+     * @param string $value YYYY-MM-DD or YYYY-MM-DDTHH:MM (seconds are ignored)
+     * @return int|null null for an empty value or one that is no valid date
+     */
+    public static function parse_input_value(string $value): ?int {
+        $value = trim($value);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/', $value, $m)) {
+            return null;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        $hour = isset($m[4]) ? (int) $m[4] : 0;
+        $minute = isset($m[5]) ? (int) $m[5] : 0;
+        if (!checkdate($month, $day, $year) || $hour > 23 || $minute > 59) {
+            return null;
+        }
+        return make_timestamp($year, $month, $day, $hour, $minute, 0);
+    }
+
+    /**
+     * A stored timestamp as the value of the browser date field, in the user's timezone.
+     *
+     * @param mixed $timestamp
+     * @param bool $includetime with the time of day (YYYY-MM-DDTHH:MM) or not (YYYY-MM-DD)
+     * @return string '' for no value
+     */
+    public static function format_input_value($timestamp, bool $includetime): string {
+        if (!is_numeric($timestamp) || (int) $timestamp <= 0) {
+            return '';
+        }
+        return userdate((int) $timestamp, $includetime ? '%Y-%m-%dT%H:%M' : '%Y-%m-%d', 99, false, false);
+    }
+
+    /**
+     * Load the script that turns the text inputs of the browser date field into date fields. It is
+     * idempotent, so a form with several date fields may load it more than once.
+     */
+    public function require_browser_input_script(): void {
+        global $PAGE;
+        $PAGE->requires->js_call_amd('mod_datalynx/dateinput', 'init');
     }
 
     /**

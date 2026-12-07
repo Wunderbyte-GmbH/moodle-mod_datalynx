@@ -43,9 +43,14 @@ class form extends datalynxfield_form {
         $mform->addElement('checkbox', 'param1', get_string('dateonly', 'datalynxfield_time'));
         $mform->addHelpButton('param1', 'dateonly', 'datalynxfield_time');
 
-        // Masked.
-        $mform->addElement('checkbox', 'param5', get_string('masked', 'datalynxfield_time'));
-        $mform->addHelpButton('param5', 'masked', 'datalynxfield_time');
+        // Input style; param5 was the checkbox "Masked", which stays value 1.
+        $mform->addElement('select', 'param5', get_string('inputstyle', 'datalynxfield_time'), [
+            field::INPUT_SELECTOR => get_string('inputstyle_selector', 'datalynxfield_time'),
+            field::INPUT_DROPDOWNS => get_string('inputstyle_dropdowns', 'datalynxfield_time'),
+            field::INPUT_BROWSER => get_string('inputstyle_browser', 'datalynxfield_time'),
+        ]);
+        $mform->setType('param5', PARAM_INT);
+        $mform->addHelpButton('param5', 'inputstyle', 'datalynxfield_time');
 
         // Start year.
         $mform->addElement('text', 'param2', get_string('startyear', 'datalynxfield_time'));

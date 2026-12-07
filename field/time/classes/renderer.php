@@ -63,7 +63,9 @@ class renderer extends datalynxfield_renderer {
 
         $includetime = $this->includes_time($options);
 
-        if ($field->masked) {
+        if ($field->browserinput) {
+            $this->render_browser_input($mform, $entry, $content, $includetime, $options);
+        } else if ($field->masked) {
             $this->render_masked_selector($mform, $entry, $content, $includetime, $options);
         } else {
             $this->render_standard_selector($mform, $entry, $content, $includetime, $options);
@@ -204,6 +206,49 @@ class renderer extends datalynxfield_renderer {
         if ($required) {
             $mform->addRule($fieldname, null, 'required', null, 'client');
         }
+    }
+
+    /**
+     * The browser's date field: a text input that a script turns into an input of type date (or
+     * datetime-local). It starts empty, so no date is saved that nobody chose. Without the script
+     * it stays a text input that takes the date as YYYY-MM-DD.
+     *
+     * @param MoodleQuickForm $mform The form object.
+     * @param stdClass $entry The entry object.
+     * @param mixed $content Current field content, a timestamp.
+     * @param bool $includetime Whether the time of day is entered too.
+     * @param array $options Additional options.
+     */
+    protected function render_browser_input(
+        MoodleQuickForm &$mform,
+        stdClass $entry,
+        $content,
+        bool $includetime,
+        array $options = []
+    ): void {
+        $field = $this->field;
+        $fieldname = "field_{$field->id()}_{$entry->id}";
+        $attributes = [
+            'data-datalynx-dateinput' => $includetime ? 'datetime-local' : 'date',
+            'class' => 'datalynx-dateinput',
+            'placeholder' => get_string(
+                $includetime ? 'browserinputplaceholdertime' : 'browserinputplaceholder',
+                'datalynxfield_time'
+            ),
+        ];
+        if ($field->startyear) {
+            $attributes['min'] = sprintf('%04d-01-01', $field->startyear) . ($includetime ? 'T00:00' : '');
+        }
+        if ($field->stopyear) {
+            $attributes['max'] = sprintf('%04d-12-31', $field->stopyear) . ($includetime ? 'T23:59' : '');
+        }
+        $mform->addElement('text', $fieldname, null, $attributes);
+        $mform->setType($fieldname, PARAM_RAW_TRIMMED);
+        $mform->setDefault($fieldname, field::format_input_value($content, $includetime));
+        if (!empty($options['required'])) {
+            $mform->addRule($fieldname, null, 'required', null, 'client');
+        }
+        $field->require_browser_input_script();
     }
 
     /**
@@ -421,7 +466,28 @@ class renderer extends datalynxfield_renderer {
      */
     public function validate($entryid, $tags, $formdata): array {
         // Whether a value is required is checked by the entry submission service; the selectors
-        // only offer valid dates.
+        // only offer valid dates. The browser date field can be sent any text.
+        $field = $this->field;
+        if (!$field->browserinput) {
+            return [];
+        }
+        $name = "field_{$field->id()}_{$entryid}";
+        $value = $formdata->$name ?? '';
+        if (!is_string($value) || trim($value) === '' || is_numeric($value)) {
+            return [];
+        }
+        $timestamp = field::parse_input_value($value);
+        if ($timestamp === null) {
+            return [$name => get_string('browserinputinvalid', 'datalynxfield_time')];
+        }
+        $year = (int) substr(trim($value), 0, 4);
+        $from = (int) $field->startyear;
+        $to = (int) $field->stopyear;
+        if (($from && $year < $from) || ($to && $year > $to)) {
+            $a = (object) ['from' => $from ?: '', 'to' => $to ?: ''];
+            $key = $from && $to ? 'browserinputrange' : ($from ? 'browserinputfrom' : 'browserinputto');
+            return [$name => get_string($key, 'datalynxfield_time', $a)];
+        }
         return [];
     }
 

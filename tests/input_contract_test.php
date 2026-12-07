@@ -59,6 +59,7 @@ final class input_contract_test extends advanced_testcase {
             'youtube' => ['youtube', []],
             'time' => ['time', []],
             'time masked' => ['time', ['param5' => 1]],
+            'time browser date field' => ['time', ['param5' => 2]],
             'duration' => ['duration', []],
             'select' => ['select', $options],
             'radiobutton' => ['radiobutton', $options],

@@ -23,6 +23,12 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['browserinputfrom'] = 'Please enter a date from {$a->from} on.';
+$string['browserinputinvalid'] = 'Please enter a valid date.';
+$string['browserinputplaceholder'] = 'YYYY-MM-DD';
+$string['browserinputplaceholdertime'] = 'YYYY-MM-DD hh:mm';
+$string['browserinputrange'] = 'Please enter a date between {$a->from} and {$a->to}.';
+$string['browserinputto'] = 'Please enter a date up to {$a->to}.';
 $string['dateformat'] = 'Date format';
 $string['dateformat_help'] = 'PHP date format string (e.g. %%d %%B %%Y) or "timestamp".';
 $string['dateonly'] = 'Date only';
@@ -33,8 +39,15 @@ $string['displayformat_help'] = 'You can set a custom display format for the fie
  <a href="https://php.net/manual/en/function.strftime.php">PHP strftime format</a>.';
 $string['fromtimestamp'] = 'From timestamp: ';
 $string['hour'] = 'Hour';
-$string['masked'] = 'Masked';
-$string['masked_help'] = 'Select this option to render Time/Date selector dropdowns with labels (e.g. Year, Month, Day) for empty values. The labels are defined in the language pack.';
+$string['inputstyle'] = 'Input style';
+$string['inputstyle_browser'] = 'Browser date field';
+$string['inputstyle_dropdowns'] = 'Day, month and year menus';
+$string['inputstyle_help'] = 'How the date is entered.
+
+* Moodle date selector: menus for day, month and year with an "Enable" checkbox. Once enabled they show today\'s date.
+* Day, month and year menus: three menus that start empty.
+* Browser date field: one field that starts empty; the date is typed or picked from a calendar, phones show their own date picker. The browser shows the date in its own language format. A required field shows a message as long as no date is entered, so no default date can be saved by accident.';
+$string['inputstyle_selector'] = 'Moodle date selector';
 $string['minute'] = 'Minute';
 $string['month'] = 'Month';
 $string['pluginname'] = 'Time';

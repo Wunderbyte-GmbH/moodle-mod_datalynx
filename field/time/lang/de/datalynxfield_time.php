@@ -22,6 +22,12 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['browserinputfrom'] = 'Bitte geben Sie ein Datum ab {$a->from} ein.';
+$string['browserinputinvalid'] = 'Bitte geben Sie ein gültiges Datum ein.';
+$string['browserinputplaceholder'] = 'JJJJ-MM-TT';
+$string['browserinputplaceholdertime'] = 'JJJJ-MM-TT hh:mm';
+$string['browserinputrange'] = 'Bitte geben Sie ein Datum zwischen {$a->from} und {$a->to} ein.';
+$string['browserinputto'] = 'Bitte geben Sie ein Datum bis {$a->to} ein.';
 $string['dateformat'] = 'Datumsformat';
 $string['dateformat_help'] = 'PHP-Datumsformat (z. B. %%d %%B %%Y) oder "timestamp".';
 $string['dateonly'] = 'Nur Datum';
@@ -32,8 +38,15 @@ $string['displayformat_help'] = 'Sie können ein eigenes Anzeigeformat für den 
  <a href="https://php.net/manual/de/function.strftime.php">PHP-strftime-Format</a>.';
 $string['fromtimestamp'] = 'Aus Zeitstempel: ';
 $string['hour'] = 'Stunde';
-$string['masked'] = 'Maskiert';
-$string['masked_help'] = 'Wählen Sie diese Option, um die Auswahllisten für Datum/Uhrzeit bei leeren Werten mit Beschriftungen (z. B. Jahr, Monat, Tag) darzustellen. Die Beschriftungen stammen aus dem Sprachpaket.';
+$string['inputstyle'] = 'Eingabeart';
+$string['inputstyle_browser'] = 'Datumsfeld des Browsers';
+$string['inputstyle_dropdowns'] = 'Auswahllisten für Tag, Monat und Jahr';
+$string['inputstyle_help'] = 'Wie das Datum eingegeben wird.
+
+* Moodle-Datumsauswahl: Auswahllisten für Tag, Monat und Jahr mit dem Kontrollkästchen „Aktivieren“. Nach dem Aktivieren zeigen sie das heutige Datum.
+* Auswahllisten für Tag, Monat und Jahr: drei Auswahllisten, die leer beginnen.
+* Datumsfeld des Browsers: ein Feld, das leer beginnt; das Datum wird eingetippt oder im Kalender gewählt, Mobilgeräte zeigen ihre eigene Datumsauswahl. Der Browser zeigt das Datum im Format seiner eigenen Sprache. Ein Pflichtfeld meldet, solange kein Datum eingegeben ist, dass ein Wert fehlt; ein voreingestelltes Datum kann so nicht versehentlich gespeichert werden.';
+$string['inputstyle_selector'] = 'Moodle-Datumsauswahl';
 $string['minute'] = 'Minute';
 $string['month'] = 'Monat';
 $string['pluginname'] = 'Zeit';
