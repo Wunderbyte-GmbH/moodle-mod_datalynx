@@ -1,6 +1,17 @@
 mod_datalynx changes
 ====================
 
+2026-12-07 (2026120702)
+----------------------
+
+- The page URL of a view keeps the entries and the page shown (open
+  entries, page, search), never an action (#349). Switching the language,
+  returning after a login, the edit mode switch, block links and ratings
+  or comments without JavaScript now come back to the same entries
+  instead of the view's first page or an empty new entry. "Continue" on
+  the confirmation of an action on entries no longer opens the edit form
+  that was open before.
+
 2026-12-07 (2026120701)
 ----------------------
 

@@ -37,6 +37,7 @@ use mod_datalynx\local\field\datalynxfield_behavior;
 use mod_datalynx\local\field\datalynxfield_layout;
 use mod_datalynx\local\filter\datalynx_filter_manager;
 use mod_datalynx\local\filter\stored_criteria;
+use mod_datalynx\local\page_url;
 use mod_datalynx\local\rule\manager;
 use mod_datalynx\local\serialized;
 use mod_datalynx\local\view\base;
@@ -601,15 +602,16 @@ class datalynx {
         // PAGE setup for activity pages only.
 
         if ($page != 'external') {
-            // Is user editing.
-            $urlparams['edit'] = optional_param('edit', -1, PARAM_BOOL);
-            $PAGE->set_url("/mod/datalynx/$page.php", $urlparams);
+            // Block editing switched on or off by this request, -1 if not.
+            $edit = optional_param('edit', -1, PARAM_BOOL);
+            // On a view the URL also holds the entries and page shown (see page_url).
+            $PAGE->set_url(page_url::build($page, $urlparams, $edit));
             $PAGE->set_context($this->context);
             // Blocks editing button (omit in embedded datalynxs).
             if ($page != 'embed' && $PAGE->user_allowed_editing()) {
                 // Teacher editing mode.
-                if ($urlparams['edit'] != -1) {
-                    $USER->editing = $urlparams['edit'];
+                if ($edit != -1) {
+                    $USER->editing = $edit;
                 }
 
                 $buttons = '<table><tr><td><form method="get" action="' . $PAGE->url . '"><div>' .

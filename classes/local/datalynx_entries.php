@@ -667,9 +667,10 @@ class datalynx_entries {
             $continueparams['returnurl'] = $returnurl;
             $cancelurl = new moodle_url($returnurl);
         }
+        // The action runs on the entries listed here, not in an edit form that was open.
         echo $OUTPUT->confirm(
             get_string("entriesconfirm$action", 'datalynx', count($entries)),
-            new moodle_url($PAGE->url, $continueparams),
+            new moodle_url(page_url::without_open_entries($PAGE->url), $continueparams),
             $cancelurl
         );
         echo $OUTPUT->footer();
