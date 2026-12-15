@@ -247,6 +247,119 @@ final class status_field_format_test extends advanced_testcase {
     }
 
     /**
+     * Add the edit element of a status tag to a fresh form, as the entry form does.
+     *
+     * @param string $tag
+     * @param stdClass $entry
+     * @return \MoodleQuickForm
+     */
+    private function edit_form(string $tag, stdClass $entry): \MoodleQuickForm {
+        $renderer = $this->status_field()->renderer();
+        $replacement = $renderer->replacements([$tag], $entry, ['edit' => true])[$tag];
+        $this->assertSame([$renderer, 'display_edit'], $replacement[1][0], "$tag edit");
+        $form = new \MoodleQuickForm('test', 'post', '');
+        [$callentry, $options] = $replacement[1][1];
+        $renderer->display_edit($form, $callentry, $options);
+        return $form;
+    }
+
+    /**
+     * The checkbox display (#350): a plain checkbox with the configured, fixed label and no
+     * text below it, posting the same values as the switch. The switch stays as it was.
+     */
+    public function test_checkbox_display_renders(): void {
+        format_manager::save_format((object) ['dataid' => $this->dlx->id(), 'name' => 'abgabe', 'fieldtype' => 'status',
+            'settings' => json_encode(['display' => status_format::DISPLAY_CHECKBOX,
+                'checkboxlabel' => 'I am submitting my application bindingly.'])]);
+        format_manager::save_format((object) ['dataid' => $this->dlx->id(), 'name' => 'plain', 'fieldtype' => 'status',
+            'settings' => json_encode(['display' => status_format::DISPLAY_CHECKBOX])]);
+        format_manager::save_format((object) ['dataid' => $this->dlx->id(), 'name' => 'schalter', 'fieldtype' => 'status',
+            'settings' => json_encode(['display' => status_format::DISPLAY_SWITCH])]);
+        $this->dlx = new datalynx($this->dlx->id());
+        $this->setUser($this->author);
+        $draft = (object) ['id' => 5, 'userid' => $this->author->id, 'status' => status::STATUS_DRAFT];
+
+        $form = $this->edit_form('##status:abgabe##', $draft);
+        $element = $form->getElement('field_status_5');
+        $this->assertSame('advcheckbox', $element->getType());
+        $this->assertSame('I am submitting my application bindingly.', $element->getText());
+        $values = (new \ReflectionProperty($element, '_values'))->getValue($element);
+        $this->assertSame([(string) status::STATUS_DRAFT, (string) status::STATUS_FINAL_SUBMISSION], array_map('strval', $values));
+        $this->assertStringContainsString('datalynxfield_status-checkbox', $element->getAttribute('class'));
+        $this->assertStringNotContainsString('datalynxfield_status-switch', $element->getAttribute('class'));
+        $this->assertNull($element->getAttribute('data-status-toggle'), 'the label does not change');
+        $this->assertSame(get_string('statuslabelon', 'datalynx'), $element->getAttribute('data-label-on'));
+        $this->assertSame(get_string('statuslabeloff', 'datalynx'), $element->getAttribute('data-label-off'));
+        $this->assertFalse($form->elementExists('field_status_5_desc'), 'no text below the checkbox');
+        $this->assertEquals(status::STATUS_DRAFT, $form->_defaultValues['field_status_5']);
+
+        // Checked for a final submission (a user who may still change it); the label stays the same.
+        $this->setAdminUser();
+        $final = (object) ['id' => 6, 'userid' => $this->author->id, 'status' => status::STATUS_FINAL_SUBMISSION];
+        $form = $this->edit_form('##status:abgabe##', $final);
+        $this->assertEquals(status::STATUS_FINAL_SUBMISSION, $form->_defaultValues['field_status_6']);
+        $this->assertSame('I am submitting my application bindingly.', $form->getElement('field_status_6')->getText());
+
+        // Without a label: the plugin text.
+        $this->setUser($this->author);
+        $form = $this->edit_form('##status:plain##', $draft);
+        $this->assertSame(s(get_string('statuslabelon', 'datalynx')), $form->getElement('field_status_5')->getText());
+
+        // The plain tag and a switch format are unchanged: switch with changing label and the text below.
+        foreach (['##status##', '##status:schalter##'] as $tag) {
+            $form = $this->edit_form($tag, $draft);
+            $element = $form->getElement('field_status_5');
+            $this->assertStringContainsString('datalynxfield_status-switch', $element->getAttribute('class'), $tag);
+            $this->assertSame('1', $element->getAttribute('data-status-toggle'), $tag);
+            $this->assertTrue($form->elementExists('field_status_5_desc'), $tag);
+        }
+
+        // After the final submission the student sees the locked status, as with the switch.
+        $display = $this->status_field()->renderer()->replacements(['##status:abgabe##'], $final, ['edit' => true]);
+        $this->assertSame('html', $display['##status:abgabe##'][0]);
+        $this->assertStringContainsString(get_string('statuslockeddesc', 'datalynx'), $display['##status:abgabe##'][1]);
+    }
+
+    /**
+     * The checkbox display submits like the switch: unchecked saves a draft, checked submits finally,
+     * and the required checkboxes are checked the same way (#346).
+     */
+    public function test_checkbox_display_submits(): void {
+        global $DB;
+        $confirmid = $this->confirmation_field();
+        $this->requiring_format('abgabe', status_format::DISPLAY_CHECKBOX, [$confirmid], 'Please save step 3 first.');
+        $entryid = $this->entry_with_status(status::STATUS_DRAFT);
+        $this->setUser($this->author);
+
+        $this->assertSame([], $this->submit('[[Title]] ##status:abgabe##', $entryid, ['status' => '1'])['errors']);
+        $this->assertSame(status::STATUS_DRAFT, $this->status_of($entryid));
+
+        $result = $this->submit('[[Title]] ##status:abgabe##', $entryid, ['status' => '2']);
+        $this->assertSame(["field_status_{$entryid}" => 'Please save step 3 first.'], $result['errors']);
+        $this->assertSame(status::STATUS_DRAFT, $this->status_of($entryid));
+
+        $DB->insert_record('datalynx_contents', (object) ['fieldid' => $confirmid, 'entryid' => $entryid, 'content' => '#1#']);
+        $this->assertSame([], $this->submit('[[Title]] ##status:abgabe##', $entryid, ['status' => '2'])['errors']);
+        $this->assertSame(status::STATUS_FINAL_SUBMISSION, $this->status_of($entryid));
+    }
+
+    /**
+     * The format form has the label setting; it is used only by the checkbox display.
+     */
+    public function test_checkbox_label_setting(): void {
+        $form = new \datalynxfield_status\form\field_format_form(null, ['dataid' => $this->dlx->id()]);
+        $mform = (new \ReflectionProperty($form, '_form'))->getValue($form);
+        $this->assertTrue($mform->elementExists('checkboxlabel'));
+        $this->assertArrayHasKey(status_format::DISPLAY_CHECKBOX, status_format::display_options());
+
+        $format = new status_format((object) ['fieldtype' => 'status', 'name' => 'x',
+            'settings' => json_encode(['display' => 'checkbox', 'checkboxlabel' => '  <b>Yes</b> & go  '])]);
+        $this->assertSame(status_format::DISPLAY_CHECKBOX, $format->get_display());
+        $this->assertNull($format->get_saved_status(), 'the user chooses the status');
+        $this->assertSame('Yes &amp; go', $format->get_checkbox_label($this->dlx->context));
+    }
+
+    /**
      * A checkbox field with one option, as a confirmation in an earlier step.
      *
      * @return int field id

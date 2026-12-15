@@ -238,7 +238,8 @@ class renderer extends datalynxfield_renderer {
             } else if ($edit && $statuslocked) {
                 $replacements[$tag] = ['html', $this->display_locked($entry)];
             } else if (!$entry || $edit) {
-                $replacements[$tag] = ['', [[$this, 'display_edit'], [$entry, []]]];
+                $format = $this->parse_tag($tag)[0];
+                $replacements[$tag] = ['', [[$this, 'display_edit'], [$entry, ['format' => $format]]]];
             } else {
                 $replacements[$tag] = ['html', $this->display_browse($entry)];
             }
@@ -249,9 +250,12 @@ class renderer extends datalynxfield_renderer {
     /**
      * Adds the element for the status field to the entry form
      *
+     * As the draft/final switch, or, for a format with the checkbox display, as a plain checkbox with
+     * a fixed label. Both post the same values (draft / final submission).
+     *
      * @param moodleform $mform entry form
      * @param datalynx_entry $entry an entry
-     * @param array $options unused
+     * @param array $options ['format' => field_format|null, the format of the tag]
      */
     public function display_edit(&$mform, $entry, array $options = []): void {
         global $PAGE; // phpcs:ignore moodle.PHP.ForbiddenGlobalUse.BadGlobal
@@ -262,6 +266,12 @@ class renderer extends datalynxfield_renderer {
 
         $fieldname = "field_{$fieldid}_{$entryid}";
         $mform->addElement('html', '<div class="datalynx-no-fitem-wrapper">');
+        $format = $options['format'] ?? null;
+        if ($format instanceof field_format && $format->get_display() === field_format::DISPLAY_CHECKBOX) {
+            $this->display_checkbox($mform, $fieldname, $status, $format);
+            $mform->addElement('html', '</div>');
+            return;
+        }
         // Render as an on/off switch (Draft = off, Final submission = on), styled like ##approve##.
         // The advcheckbox keeps the real status constants as its off/on values, so the submitted value
         // is still a valid status and the value parsing in datalynx_entries stays unchanged.
@@ -291,6 +301,35 @@ class renderer extends datalynxfield_renderer {
         $mform->addElement('static', $fieldname . '_desc', '', '<small class="text-muted">' . $desc . '</small>');
         $PAGE->requires->js_call_amd('mod_datalynx/status_toggle', 'init'); // phpcs:ignore moodle.PHP.ForbiddenGlobalUse.BadGlobal
         $mform->addElement('html', '</div>');
+    }
+
+    /**
+     * Adds the status as a plain checkbox: unchecked = draft, checked = final submission.
+     *
+     * The label stays the same whatever the state, and there is no text below it. The texts of
+     * the switch stay available as data-label-on / data-label-off, e.g. for a submit button whose
+     * text a view sets from the checkbox.
+     *
+     * @param MoodleQuickForm $mform entry form
+     * @param string $fieldname
+     * @param int $status the stored status
+     * @param field_format $format
+     */
+    private function display_checkbox(&$mform, string $fieldname, $status, field_format $format): void {
+        $ison = ((int) $status === field::STATUS_FINAL_SUBMISSION);
+        $mform->addElement(
+            'advcheckbox',
+            $fieldname,
+            '',
+            $format->get_checkbox_label($this->field->dlx()->context),
+            [
+                'class' => 'datalynxfield_status-checkbox',
+                'data-label-on' => get_string('statuslabelon', 'datalynx'),
+                'data-label-off' => get_string('statuslabeloff', 'datalynx'),
+            ],
+            [field::STATUS_DRAFT, field::STATUS_FINAL_SUBMISSION]
+        );
+        $mform->setDefault($fieldname, $ison ? field::STATUS_FINAL_SUBMISSION : field::STATUS_DRAFT);
     }
 
     /**

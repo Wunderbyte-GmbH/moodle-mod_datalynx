@@ -1,6 +1,17 @@
 mod_datalynx changes
 ====================
 
+2026-12-15 (2026121500)
+----------------------
+
+- Release v502.6-DataDream (2026121500).
+- Status field formats have a new display "Checkbox" (#350): a plain
+  checkbox with a fixed, configurable label ("Label of the checkbox",
+  multilang) and no text below it. Unchecked saves the entry as draft,
+  checked submits it finally, with the same required-checkbox check
+  (#346) and the same locked display afterwards. "Switch" stays the
+  default; ##status## and existing formats are unchanged.
+
 2026-12-07 (2026120702)
 ----------------------
 

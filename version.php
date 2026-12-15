@@ -25,9 +25,9 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_datalynx';
 $plugin->supported = [405, 503];
-$plugin->version = 2026120702;
+$plugin->version = 2026121500;
 // Release: Highest supported Moodle, followed by internal version, followed by dataword.
-$plugin->release = 'v502.5-DataDream';
+$plugin->release = 'v502.6-DataDream';
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_STABLE;
 $plugin->dependencies = [

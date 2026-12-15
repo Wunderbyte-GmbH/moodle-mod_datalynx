@@ -31,6 +31,9 @@ class field_format extends \mod_datalynx\local\field_format\base {
     /** @var string The draft/final switch, as ##status##. */
     const DISPLAY_SWITCH = 'switch';
 
+    /** @var string A plain checkbox with a fixed label: unchecked saves as draft, checked submits finally. */
+    const DISPLAY_CHECKBOX = 'checkbox';
+
     /** @var string Hidden element, the entry is saved as draft. */
     const DISPLAY_DRAFT = 'draft';
 
@@ -45,6 +48,7 @@ class field_format extends \mod_datalynx\local\field_format\base {
     public static function display_options(): array {
         return [
             self::DISPLAY_SWITCH => get_string('fieldformatdisplayswitch', 'datalynxfield_status'),
+            self::DISPLAY_CHECKBOX => get_string('fieldformatdisplaycheckbox', 'datalynxfield_status'),
             self::DISPLAY_DRAFT => get_string('fieldformatdisplaydraft', 'datalynxfield_status'),
             self::DISPLAY_FINAL => get_string('fieldformatdisplayfinal', 'datalynxfield_status'),
         ];
@@ -74,6 +78,11 @@ class field_format extends \mod_datalynx\local\field_format\base {
         $mform->addElement('select', 'display', get_string('fieldformatdisplay', $component), self::display_options());
         $mform->addHelpButton('display', 'fieldformatdisplay', $component);
         $mform->setDefault('display', self::DISPLAY_SWITCH);
+
+        $mform->addElement('text', 'checkboxlabel', get_string('fieldformatcheckboxlabel', $component), ['size' => 60]);
+        $mform->setType('checkboxlabel', PARAM_TEXT);
+        $mform->addHelpButton('checkboxlabel', 'fieldformatcheckboxlabel', $component);
+        $mform->hideIf('checkboxlabel', 'display', 'neq', self::DISPLAY_CHECKBOX);
 
         $mform->addElement(
             'autocomplete',
@@ -133,7 +142,21 @@ class field_format extends \mod_datalynx\local\field_format\base {
     }
 
     /**
-     * The status a form with this format saves, or null when the user chooses it with the switch.
+     * The label of the checkbox display: the configured text (multilang) or "Submit application bindingly".
+     *
+     * @param \context $context for the configured label
+     * @return string HTML-safe text
+     */
+    public function get_checkbox_label(\context $context): string {
+        $label = trim((string) $this->get_setting('checkboxlabel', ''));
+        if ($label === '') {
+            return s(get_string('statuslabelon', 'datalynx'));
+        }
+        return format_string($label, true, ['context' => $context]);
+    }
+
+    /**
+     * The status a form with this format saves, or null when the user chooses it (switch or checkbox).
      *
      * @return int|null
      */
