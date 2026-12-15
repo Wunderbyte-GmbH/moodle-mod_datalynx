@@ -22,6 +22,19 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['charcountcount'] = '{$a->count} Zeichen, mindestens {$a->min}.';
+$string['charcountinfoboth'] = 'Zwischen {$a->min} und {$a->max} Zeichen (inkl. Leerzeichen).';
+$string['charcountinfomax'] = 'Höchstens {$a->max} Zeichen (inkl. Leerzeichen).';
+$string['charcountinfomin'] = 'Mindestens {$a->min} Zeichen (inkl. Leerzeichen).';
+$string['charcountmax'] = 'Maximale Zeichenanzahl';
+$string['charcountmax_help'] = 'Einträge mit mehr Zeichen können nicht gespeichert werden. Jedes Zeichen zählt, auch Leerzeichen; ein Zeilenumbruch zählt als ein Zeichen, Leerzeichen am Anfang und Ende zählen nicht. Beim Schreiben zeigt ein Zähler unter dem Feld, wie viele Zeichen noch frei sind. Über die Grenze hinaus kann weiter getippt oder eingefügt werden, es wird also nichts abgeschnitten. Leer lassen oder 0 eingeben für keine Begrenzung.';
+$string['charcountmaxerror'] = 'Bitte verwenden Sie höchstens {$a->max} Zeichen (derzeit {$a->count}).';
+$string['charcountmin'] = 'Minimale Zeichenanzahl';
+$string['charcountmin_help'] = 'Einträge mit weniger Zeichen können nicht gespeichert werden. Gezählt wird wie beim Maximum. Ein leeres Feld wird nur abgelehnt, wenn das Feld verpflichtend ist. Leer lassen oder 0 eingeben für kein Minimum.';
+$string['charcountminerror'] = 'Bitte verwenden Sie mindestens {$a->min} Zeichen (derzeit {$a->count}).';
+$string['charcountremaining'] = 'Noch {$a->remaining} von {$a->max} Zeichen.';
+$string['charcounttoomany'] = '{$a->over} Zeichen zu viel. Höchstens {$a->max} Zeichen.';
+$string['charcounttoomanyone'] = '1 Zeichen zu viel. Höchstens {$a->max} Zeichen.';
 $string['cols'] = 'Spalten';
 $string['fieldformatmaxlength'] = 'Länge des Auszugs (Zeichen)';
 $string['fieldformatmaxlength_help'] = 'Erzeugt einen Auszug: In Ansichten werden nur die ersten N Zeichen des Textes gezeigt, gefolgt von Auslassungspunkten (…). Das betrifft nur die Anzeige – der vollständige Text bleibt gespeichert und kann bearbeitet werden. Leer lassen oder 0 eingeben, um den ganzen Text anzuzeigen.';

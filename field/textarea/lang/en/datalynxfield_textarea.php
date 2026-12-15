@@ -23,6 +23,19 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['charcountcount'] = '{$a->count} characters, at least {$a->min}.';
+$string['charcountinfoboth'] = 'Between {$a->min} and {$a->max} characters (including spaces).';
+$string['charcountinfomax'] = 'Maximum {$a->max} characters (including spaces).';
+$string['charcountinfomin'] = 'Minimum {$a->min} characters (including spaces).';
+$string['charcountmax'] = 'Maximum characters';
+$string['charcountmax_help'] = 'Entries with more characters than this cannot be saved. Every character counts, spaces too; a line break counts as one character, leading and trailing spaces do not count. While typing, a counter below the field shows how many characters are left. Text can still be typed or pasted beyond the limit, so nothing is cut off. Leave empty or 0 for no limit.';
+$string['charcountmaxerror'] = 'Please use at most {$a->max} characters (currently {$a->count}).';
+$string['charcountmin'] = 'Minimum characters';
+$string['charcountmin_help'] = 'Entries with fewer characters than this cannot be saved. Counted like the maximum. An empty field is only rejected if the field is required. Leave empty or 0 for no minimum.';
+$string['charcountminerror'] = 'Please use at least {$a->min} characters (currently {$a->count}).';
+$string['charcountremaining'] = '{$a->remaining} of {$a->max} characters remaining.';
+$string['charcounttoomany'] = '{$a->over} characters too many. Maximum {$a->max} characters.';
+$string['charcounttoomanyone'] = '1 character too many. Maximum {$a->max} characters.';
 $string['cols'] = 'Columns';
 $string['fieldformatmaxlength'] = 'Excerpt length (characters)';
 $string['fieldformatmaxlength_help'] = 'Creates an excerpt by showing only the first N characters of the text in views, followed by an ellipsis (…). This only affects how the value is displayed — the full text is always stored and available for editing. Leave empty or 0 to display the full text.';

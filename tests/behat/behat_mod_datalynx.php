@@ -147,11 +147,11 @@ class behat_mod_datalynx extends behat_base {
                     }
                     break;
                 case "textarea":
-                    if (!empty($field['param2'])) {
-                        $this->execute("behat_forms::set_field_value", ['param2', $field['param2']]);
-                    }
-                    if (!empty($field['param3'])) {
-                        $this->execute("behat_forms::set_field_value", ['param3', $field['param3']]);
+                    // Columns, rows, maximum and minimum characters.
+                    foreach (['param2', 'param3', 'param9', 'param10'] as $param) {
+                        if (!empty($field[$param])) {
+                            $this->execute("behat_forms::set_field_value", [$param, $field[$param]]);
+                        }
                     }
                     break;
                 case "editor":

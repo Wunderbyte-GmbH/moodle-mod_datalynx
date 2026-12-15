@@ -1,6 +1,18 @@
 mod_datalynx changes
 ====================
 
+2026-12-15 (2026121501)
+----------------------
+
+- Release v502.7-DataDream (2026121501).
+- Text area: new settings "Maximum characters" and "Minimum characters"
+  (#351). The limits are checked on save and counted live while typing:
+  a counter below the field shows the characters left or how many are
+  too many (red, aria-invalid), and screen readers hear the state after
+  a pause. Every character counts, a line break once, an emoji once,
+  leading and trailing spaces not. Text is never cut off (no maxlength).
+  Text areas without a character limit are unchanged.
+
 2026-12-15 (2026121500)
 ----------------------
 

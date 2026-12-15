@@ -68,5 +68,17 @@ class form extends datalynxfield_form {
         $mform->setType('param7', PARAM_INT);
         $mform->addRule('param7', null, 'numeric', null, 'client');
         $mform->addHelpButton('param7', 'wordcountmax', 'datalynxfield_textarea');
+
+        // Character limits, checked when an entry is saved and counted live while typing.
+        // Empty or 0 means no limit.
+        $mform->addElement('text', 'param10', get_string('charcountmin', 'datalynxfield_textarea'), ['size' => '8']);
+        $mform->setType('param10', PARAM_INT);
+        $mform->addRule('param10', null, 'numeric', null, 'client');
+        $mform->addHelpButton('param10', 'charcountmin', 'datalynxfield_textarea');
+
+        $mform->addElement('text', 'param9', get_string('charcountmax', 'datalynxfield_textarea'), ['size' => '8']);
+        $mform->setType('param9', PARAM_INT);
+        $mform->addRule('param9', null, 'numeric', null, 'client');
+        $mform->addHelpButton('param9', 'charcountmax', 'datalynxfield_textarea');
     }
 }
