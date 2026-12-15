@@ -41,7 +41,7 @@ Feature: Edit rule availability conditions in the AJAX modal
     And I set the field "searchfield0" to "Datalynx field SourceText"
     And I set the field "searchoperator0" to "equal"
     And I set the field with xpath "//div[contains(@id, 'fgroup_id_customsearcharr0')]//input[@type='text']" to "mycondition"
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Datalynx field SourceText" item in the autocomplete list
     And I press "Save changes"
     And I follow "TestRule"
@@ -49,7 +49,7 @@ Feature: Edit rule availability conditions in the AJAX modal
     And I should see "Datalynx field SourceText" in the ".form-autocomplete-selection" "css_element"
     And I click on "span[id^='form_autocomplete_selection-']" "css_element" in the ".form-autocomplete-selection" "css_element"
     And I should not see "Datalynx field SourceText" in the ".form-autocomplete-selection" "css_element"
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Status" item in the autocomplete list
     And I press "Save changes"
     Then I should see "TestRule"

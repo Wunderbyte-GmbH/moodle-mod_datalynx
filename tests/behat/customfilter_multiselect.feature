@@ -70,7 +70,7 @@ Feature: Create entry, add multiselect and use customfilter
     And I fill in the entry form fields
       | type             | name               | value                |
       | text             | Text               | testtext2            |
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt1" item in the autocomplete list
     And I press "Save changes"
     And I press "Continue"
@@ -80,7 +80,7 @@ Feature: Create entry, add multiselect and use customfilter
     And I fill in the entry form fields
       | type             | name               | value                |
       | text             | Text               | testtext3            |
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt2" item in the autocomplete list
     And I click on "Opt3" item in the autocomplete list
     And I press "Save changes"
@@ -93,7 +93,7 @@ Feature: Create entry, add multiselect and use customfilter
     And I fill in the entry form fields
       | type             | name               | value                |
       | text             | Text               | testtext4            |
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt4" item in the autocomplete list
     And I press "Save changes"
     And I press "Continue"
@@ -108,7 +108,7 @@ Feature: Create entry, add multiselect and use customfilter
     And I fill in the entry form fields
       | type             | name               | value                |
       | text             | Text               | testtext5            |
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt1" item in the autocomplete list
     And I click on "Opt5" item in the autocomplete list
     And I press "Save changes"
@@ -117,7 +117,7 @@ Feature: Create entry, add multiselect and use customfilter
   @javascript
   Scenario: Use customfilter.
     When I follow "Search"
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     Then "Opt2" "autocomplete_suggestions" should exist
     And I click on "Opt2" item in the autocomplete list
     And I close the autocomplete suggestions list
@@ -130,7 +130,7 @@ Feature: Create entry, add multiselect and use customfilter
     And I should not see "Opt5"
 
     # Use customfilter to select Opt1 OR Opt2.
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt1" item in the autocomplete list
     And I close the autocomplete suggestions list
     And I press the escape key
@@ -144,7 +144,7 @@ Feature: Create entry, add multiselect and use customfilter
 
     # Use customfilter to select Opt1 AND Opt5 after deselecting Opt2.
     And I click on "//span[@data-value = '2']" "xpath_element"
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt5" item in the autocomplete list
     And I close the autocomplete suggestions list
     And I press the escape key
@@ -172,7 +172,7 @@ Feature: Create entry, add multiselect and use customfilter
     When I follow "Browse"
     And I follow "Search"
     Then I add to "Search" editor the text "testtext3"
-    And I open the autocomplete suggestions list
+    And I open the autocomplete suggestions list with room below it
     And I click on "Opt2" item in the autocomplete list
     And I close the autocomplete suggestions list
     And I press the escape key

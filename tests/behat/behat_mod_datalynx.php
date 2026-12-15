@@ -560,7 +560,7 @@ class behat_mod_datalynx extends behat_base {
                 case "file":
                     break;
                 case "teammemberselect":
-                    $this->execute("behat_forms::i_open_the_autocomplete_suggestions_list");
+                    $this->i_open_the_autocomplete_suggestions_list_with_room_below_it();
                     $this->execute("behat_forms::i_click_on_item_in_the_autocomplete_list", $field['value']);
                     break;
                 case "duration":
@@ -590,6 +590,33 @@ class behat_mod_datalynx extends behat_base {
                     break;
             }
         }
+    }
+
+    /**
+     * Opens the autocomplete suggestions list after scrolling its field near the top of the window.
+     *
+     * Since Moodle 5.2 the suggestions open in a fixed-position popup below the field. When the field
+     * is near the bottom of the window, the popup reaches below the viewport; scrolling cannot bring
+     * a fixed element into view, so clicks on its items are intercepted. The field is scrolled to just
+     * below the fixed navigation bar first, as in core's "I open the autocomplete suggestions list"
+     * the first visible field is used.
+     *
+     * @When I open the autocomplete suggestions list with room below it
+     */
+    public function i_open_the_autocomplete_suggestions_list_with_room_below_it(): void {
+        if ($this->running_javascript()) {
+            $this->getSession()->executeScript(<<<'JS'
+                (function() {
+                    const arrow = [...document.querySelectorAll('.form-autocomplete-downarrow')]
+                        .find((element) => element.offsetParent !== null);
+                    if (arrow) {
+                        const field = arrow.closest('.fitem') || arrow;
+                        window.scrollTo(0, window.scrollY + field.getBoundingClientRect().top - 150);
+                    }
+                })();
+            JS);
+        }
+        $this->execute("behat_forms::i_open_the_autocomplete_suggestions_list");
     }
 
     /**
