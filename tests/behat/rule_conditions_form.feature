@@ -49,8 +49,8 @@ Feature: Edit rule availability conditions in the AJAX modal
     And I should see "Datalynx field SourceText" in the ".form-autocomplete-selection" "css_element"
     And I click on "span[id^='form_autocomplete_selection-']" "css_element" in the ".form-autocomplete-selection" "css_element"
     And I should not see "Datalynx field SourceText" in the ".form-autocomplete-selection" "css_element"
-    And I open the autocomplete suggestions list with room below it
-    And I click on "Status" item in the autocomplete list
+    # Typing narrows the suggestions: "Status" is further down the list, inside its own scroll area.
+    And I set the field "onlyonchangefields" to "Status"
     And I press "Save changes"
     Then I should see "TestRule"
     And I follow "TestRule"
