@@ -17,6 +17,9 @@ Feature: Edit rule availability conditions in the AJAX modal
     And the following "activities" exist:
       | activity | course | idnumber | name         |
       | datalynx | C1     | 12345    | RuleTest     |
+    # Since Moodle 5.2 autocomplete suggestions open in a fixed-position popup; in the default window it
+    # reaches below the viewport and clicks on its items are intercepted.
+    And I change window size to "large"
     And I log in as "teacher1"
     And I am on "Course 1" course homepage
     And I add to the "RuleTest" datalynx the following fields:

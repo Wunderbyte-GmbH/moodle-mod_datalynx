@@ -21,6 +21,9 @@ Feature: In a datalynx instance create a new entry
     And the following "activities" exist:
       | activity | course | idnumber | name                   |
       | datalynx | C1     | 12345    | Datalynx Test Instance |
+    # Since Moodle 5.2 autocomplete suggestions open in a fixed-position popup; in the default window it
+    # reaches below the viewport and clicks on its items are intercepted.
+    And I change window size to "large"
     And I log in as "teacher1"
     And I am on "Course 1" course homepage
     And I add to the "Datalynx Test Instance" datalynx the following fields:
