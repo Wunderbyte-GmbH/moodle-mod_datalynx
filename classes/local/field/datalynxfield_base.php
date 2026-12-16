@@ -985,6 +985,17 @@ abstract class datalynxfield_base {
     }
 
     /**
+     * Whether a content row holds a value of the field, as opposed to a row that only keeps the lines
+     * of a fieldgroup aligned. Saving tells changes of fieldgroup lines by it.
+     *
+     * @param stdClass $row datalynx_contents record with content and content1..content4
+     * @return bool
+     */
+    public function row_holds_value(stdClass $row): bool {
+        return !static::is_stored_row_empty($row);
+    }
+
+    /**
      * SQL stating that the content holds a value: it is neither NULL nor an empty content.
      *
      * The stored text is compared, not a cast of it: the empty contents need not be numbers.

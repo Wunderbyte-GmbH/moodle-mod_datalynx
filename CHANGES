@@ -1,6 +1,16 @@
 mod_datalynx changes
 ====================
 
+2026-12-16 (2026121600)
+----------------------
+
+- Release v502.8-DataDream (2026121600).
+- Fieldgroups: saving reports only the subfields whose stored values
+  changed (#353). Empty lines, which the form always posts and which are
+  not stored, an unchanged single line and empty subfields of a filled
+  line are no change any more. Rules that only trigger when a field
+  changes no longer fire for unchanged fieldgroup subfields on every save.
+
 2026-12-15 (2026121501)
 ----------------------
 

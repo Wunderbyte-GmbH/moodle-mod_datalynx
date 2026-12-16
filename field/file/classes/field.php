@@ -191,6 +191,17 @@ class field extends datalynxfield_base {
     }
 
     /**
+     * The content is 1 when files are stored and 0 when not (a row that keeps a fieldgroup line);
+     * content1 holds the link text.
+     *
+     * @param stdClass $row
+     * @return bool
+     */
+    public function row_holds_value(stdClass $row): bool {
+        return (string) ($row->content ?? '') === '1' || trim((string) ($row->content1 ?? '')) !== '';
+    }
+
+    /**
      * The files of an area by path and name, with their content hashes, sorted.
      *
      * @param \stored_file[] $files

@@ -677,6 +677,44 @@ class datalynx_entries {
     }
 
     /**
+     * Whether a stored line of a fieldgroup held a value of the subfield before the update, so that
+     * removing the line is a change of that subfield.
+     *
+     * @param datalynxfield_base|null $field the subfield
+     * @param stdClass $entry the entry with the stored contents of the line as c{fieldid}_content…
+     * @param int|string|null $line the line, or null for the single stored row
+     * @return bool
+     */
+    private function line_held_value($field, stdClass $entry, $line): bool {
+        if (!$field) {
+            return false;
+        }
+        $row = new stdClass();
+        foreach (['', '1', '2', '3', '4'] as $j) {
+            $key = "c{$field->id()}_content{$j}";
+            $value = $line === null ? ($entry->$key ?? null) : ($entry->{"{$key}_fieldgroup"}[$line] ?? null);
+            $row->{"content{$j}"} = $value === null ? null : (string) $value;
+        }
+        return $field->row_holds_value($row);
+    }
+
+    /**
+     * Whether update_content() inserted a new content row that holds no value of the field.
+     *
+     * @param datalynxfield_base $field
+     * @param mixed $result what update_content() returned: true when unchanged, else the new row id or false
+     * @return bool
+     */
+    private function is_new_empty_row($field, $result): bool {
+        global $DB;
+        if (!is_numeric($result) || is_bool($result)) {
+            return false;
+        }
+        $row = $DB->get_record('datalynx_contents', ['id' => (int) $result]);
+        return !$row || !$field->row_holds_value($row);
+    }
+
+    /**
      * Process entries when after editing content for saving into db
      *
      * An unconfirmed action prints a confirmation page and exits, unless $interactive is false.
@@ -1058,6 +1096,14 @@ class datalynx_entries {
                                                         && isset($entry->{"c{$fieldid}_id"})
                                                 ) {
                                                     $entry->{"c{$fieldid}_id_fieldgroup"}[0] = $entry->{"c{$fieldid}_id"};
+                                                    // Keep the stored values of that line too, so an unchanged line is
+                                                    // compared with them and not with nothing.
+                                                    foreach (['', '1', '2', '3', '4'] as $j) {
+                                                        if (isset($entry->{"c{$fieldid}_content{$j}"})) {
+                                                            $entry->{"c{$fieldid}_content{$j}_fieldgroup"}[0] =
+                                                                    $entry->{"c{$fieldid}_content{$j}"};
+                                                        }
+                                                    }
                                                 }
 
                                                 // Split $entry and overwrite entry content.
@@ -1083,8 +1129,14 @@ class datalynx_entries {
                                                 // TODO: MDL-66151 This relies on the correctness of the field classes
                                                 // update content.
                                                 $newcontentid = $fields[$fieldid]->update_content($entry, $tempcontent);
-                                                if ($newcontentid !== true) {
-                                                    $changedfields[$fieldid] = true;
+                                                // Whether this is a change is decided per line below: a line without
+                                                // any value is removed again, and is a change only if it held values.
+                                                // A new row without a value (an empty subfield of a filled line) is no change.
+                                                if (
+                                                    $newcontentid !== true
+                                                    && !$this->is_new_empty_row($fields[$fieldid], $newcontentid)
+                                                ) {
+                                                    $fglines[$fieldgroup][$i]['changed'][$fieldid] = true;
                                                 }
 
                                                 // Remember the line's content ids and whether it has a value, so
@@ -1133,18 +1185,26 @@ class datalynx_entries {
                                         }
                                         foreach ($lines as $i => $line) {
                                             if (!empty($line['hasvalue'])) {
+                                                $changedfields += $line['changed'] ?? [];
                                                 continue;
                                             }
                                             $contentids = $line['contentids'] ?? [];
                                             foreach ($subfieldids as $subfieldid) {
                                                 if (isset($entry->{"c{$subfieldid}_id_fieldgroup"}[$i])) {
                                                     $contentids[] = $entry->{"c{$subfieldid}_id_fieldgroup"}[$i];
+                                                    // Removing a line that held a value of the subfield is a change.
+                                                    if ($this->line_held_value($fields[$subfieldid] ?? null, $entry, $i)) {
+                                                        $changedfields[$subfieldid] = true;
+                                                    }
                                                 } else if (
                                                         $i == 0 && !empty($entry->{"c{$subfieldid}_id"})
                                                         && !isset($contents[$eid]['fields'][$subfieldid])
                                                 ) {
                                                     // A subfield that posted nothing still holds its single row.
                                                     $contentids[] = $entry->{"c{$subfieldid}_id"};
+                                                    if ($this->line_held_value($fields[$subfieldid] ?? null, $entry, null)) {
+                                                        $changedfields[$subfieldid] = true;
+                                                    }
                                                 }
                                             }
                                             $deletedcontentids = array_merge($deletedcontentids, $contentids);
