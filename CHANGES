@@ -10,6 +10,8 @@ mod_datalynx changes
   not stored, an unchanged single line and empty subfields of a filled
   line are no change any more. Rules that only trigger when a field
   changes no longer fire for unchanged fieldgroup subfields on every save.
+- Fieldgroups: entry contents are loaded in a stable order (by id), so the
+  lines of a fieldgroup keep their order on PostgreSQL after an update (#353).
 
 2026-12-15 (2026121501)
 ----------------------

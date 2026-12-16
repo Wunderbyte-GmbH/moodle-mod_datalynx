@@ -488,10 +488,13 @@ class datalynx_entries {
                     SQL_PARAMS_NAMED
                 );
                 $params = array_merge($eparams, $fparams);
+                // Fieldgroup lines are numbered in the order of their contents, so the order must be
+                // stable: PostgreSQL returns updated rows last when no order is given (#353).
                 $contents = $DB->get_records_select(
                     'datalynx_contents',
                     "entryid {$eids} AND fieldid {$fids}",
-                    $params
+                    $params,
+                    'id ASC'
                 );
                 // If we see multiple contents to one entry and field, build array with postfix _fieldgroup.
                 foreach ($contents as $contentid => $content) {
